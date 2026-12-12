@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183b35">
+<meta name="color-scheme" content="light">
+<title>Rajd tabliczki · małe działania, wielka przygoda</title>
+<style>
+  :root {
+    --ink:#183b35; --muted:#61736b; --paper:#faf8ef; --line:#dce3d7;
+    --orange:#f4ac35; --green:#29765b; --shadow:0 10px 35px #183b3510;
+    --b0:#e6e9e4; --b1:#fbd496; --b2:#b8dce9; --b3:#d5c5ed; --b4:#b7dfb5;
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; background:#eaf0e7; color:var(--ink); font:500 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif }
+  button,select,input { font:inherit }
+  button,select { color:inherit }
+  button { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+  button:disabled { cursor:default }
+  button:focus-visible,select:focus-visible { outline:3px solid #286bb1; outline-offset:3px }
+  button { border:0 }
+  h1,h2,h3,p { margin:0 }
+  .app { max-width:1080px; margin:auto; padding:12px 18px max(10px,env(safe-area-inset-bottom)); min-height:100svh }
+  .topbar { height:62px; display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .brand { display:flex; align-items:center; gap:10px; min-width:0 }
+  .brand-mark { width:43px; height:43px; color:var(--ink); background:var(--orange); display:grid; place-items:center; border-radius:14px; transform:rotate(-5deg) }
+  .brand-mark svg { width:31px; height:31px }
+  .brand h1 { font-size:20px; line-height:1.1; letter-spacing:-.8px; font-weight:900 }
+  .eyebrow { font-size:10px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; color:var(--muted) }
+  .brand .eyebrow { margin-top:5px }
+  .nav { display:flex; gap:6px }
+  .nav button,.soft-btn { min-height:44px; border:1px solid var(--line); border-radius:12px; background:#fff9; padding:9px 13px; font-weight:750; display:inline-flex; justify-content:center; align-items:center; gap:7px }
+  .nav svg,.soft-btn svg { width:20px; height:20px; flex-shrink:0 }
+  .nav button:hover,.soft-btn:hover { background:#fff }
+  .deck { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin:12px 0 }
+  .box { display:flex; align-items:center; gap:9px; border-radius:12px; background:#fff9; border:1px solid #fff; padding:9px 12px }
+  .box-dot { width:11px; height:22px; border-radius:4px; background:var(--box); border:1px solid #183b351c; flex-shrink:0 }
+  .box-label { font-size:11px; color:var(--muted); font-weight:650 }
+  .box-count { font-size:20px; font-weight:850; margin-left:auto; line-height:1 }
+  .play { display:grid; grid-template-columns:1.1fr 1fr; background:var(--paper); border-radius:24px; border:1px solid #fff; box-shadow:var(--shadow); overflow:hidden }
+  .rally { min-width:0; background:#dce9d8; display:flex; flex-direction:column }
+  .stage-heading { padding:18px 20px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .stage-heading h2 { font-size:22px; font-weight:850; letter-spacing:-.6px; margin-top:2px }
+  .stage-number { font-size:11px; font-weight:850; background:#fff9; border-radius:8px; padding:6px 9px; white-space:nowrap }
+  .scene { --sky:#dce9d8; --mountain:#a7c3ac; --hill:#799d7e; --ground:#94704d; --road:#b58a58; position:relative; flex:1; min-height:235px; display:flex; align-items:center; overflow:hidden }
+  .scene>svg { width:100%; height:100%; min-height:235px; max-height:310px; display:block; overflow:visible }
+  .scene .sky { fill:var(--sky) } .scene .mountain { fill:var(--mountain) }
+  .scene .hill { fill:var(--hill) } .scene .ground { fill:var(--ground) } .scene .road { fill:var(--road) }
+  .scene[data-terrain="1"] { --sky:#f6e4b9; --mountain:#e2be7c; --hill:#cfa165; --ground:#d8a567; --road:#edc989 }
+  .scene[data-terrain="2"] { --sky:#d4e8ed; --mountain:#a5bac4; --hill:#788f96; --ground:#6ca5af; --road:#99d4da }
+  .scene[data-terrain="3"] { --sky:#e1edf0; --mountain:#b2c8d4; --hill:#92acb9; --ground:#c5dae0; --road:#edf5f4 }
+  .scene[data-terrain="4"] { --sky:#dce3bd; --mountain:#b0bd88; --hill:#7c9461; --ground:#718267; --road:#9ca578 }
+  .scene[data-terrain="5"] { --sky:#f1dcca; --mountain:#d7a181; --hill:#b98065; --ground:#a76e4f; --road:#d4a07b }
+  .desert,.snow-cap,.river-stones,.reeds { display:none }
+  [data-terrain="1"] .desert { display:block }
+  [data-terrain="1"] .forest,[data-terrain="5"] .forest { display:none }
+  [data-terrain="3"] .snow-cap { display:block }
+  [data-terrain="2"] .river-stones,[data-terrain="5"] .river-stones { display:block }
+  [data-terrain="4"] .reeds { display:block }
+  .stage-bottom { padding:8px 20px 17px }
+  .event-text { min-height:39px; font-size:13px; line-height:1.4; font-weight:650; text-align:center; display:grid; place-content:center; padding:0 4px }
+  .route { display:flex; gap:8px; align-items:center; margin-top:8px }
+  .route-line { display:flex; gap:5px; flex:1 }
+  .route-line span { height:7px; flex:1; border-radius:9px; background:#183b3519 }
+  .route-line .passed { background:var(--green) }
+  .route-label { font-size:11px; font-weight:750; white-space:nowrap }
+  .question-panel { padding:24px; display:flex; flex-direction:column; gap:14px; justify-content:center; min-width:0 }
+  .question-meta { display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .mode-switch { background:#e9eee4; padding:3px; border-radius:10px; display:flex }
+  .mode-switch button { background:transparent; border-radius:8px; min-height:37px; padding:5px 10px; font-size:12px; font-weight:800 }
+  .mode-switch .selected { background:#fff; box-shadow:0 2px 5px #183b3510 }
+  .card-level { font-size:11px; padding:4px 8px; border-radius:6px; font-weight:750; white-space:nowrap }
+  .question { text-align:center; padding:9px 0 5px }
+  .question .eyebrow { font-size:10px }
+  .equation { font-size:clamp(36px,4.5vw,58px); letter-spacing:-2px; font-weight:900; line-height:1.35; white-space:nowrap; font-variant-numeric:tabular-nums }
+  .equation.correct { color:#287652 }
+  .equation.wrong { color:#8e5923 }
+  .answers { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+  .answer { min-height:80px; background:#fff; border:2px solid #dce4d6; border-bottom-width:5px; border-radius:15px; font-size:33px; font-weight:850; position:relative; transition:background .15s,transform .15s; color:var(--ink) }
+  .answer:not(:disabled):hover { background:#fff3d7; border-color:#e2ba6e }
+  .answer:not(:disabled):active { transform:translateY(2px); border-bottom-width:3px }
+  .answer .key { position:absolute; left:10px; top:8px; font-size:10px; color:#7b887f; font-weight:650 }
+  .answer.right { background:#d8edc9; border-color:#76ab67 }
+  .answer.incorrect { background:#f8ead6; border-color:#d6ad79 }
+  .answer.dimmed { opacity:.43 }
+  .answer:disabled { pointer-events:none }
+  .feedback-row { display:flex; gap:9px; align-items:center; min-height:48px }
+  .feedback { flex:1; font-size:12px; color:var(--muted) }
+  .primary { background:var(--ink); color:#fff; border-radius:12px; min-height:46px; padding:11px 18px; font-weight:800 }
+  .primary:hover { background:#28554a }
+  .primary:disabled { opacity:.5 }
+  .next { white-space:nowrap; min-width:99px }
+  .footnote { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 3px; font-size:11px; color:var(--muted) }
+  .save-alert { color:#9c421b; font-weight:750 }
+  .car-shell { transform-origin:320px 185px }
+  .drive .car-shell { animation:bounce 1s ease-in-out }
+  .drive .tire { animation:spin .28s linear 4; transform-box:fill-box; transform-origin:center }
+  .drive .road-marks { animation:road 1s ease-out }
+  .event-jump .car-shell { animation:jump 1.1s ease-in-out }
+  .event-winch .car-shell { animation:winch 1s ease-in-out }
+  .splash,.dust,.water-splash,.steam,.winch-rope,.mud-on-car,.loose-mirror,.loose-case { display:none }
+  .has-mud .mud-on-car { display:block }
+  .has-mirror .mirror-intact { display:none }
+  .has-mirror .loose-mirror { display:block }
+  .has-luggage .case-intact { display:none }
+  .has-luggage .loose-case { display:block }
+  .has-heat .steam { display:block }
+  .steam circle { animation:steam 2.3s ease-out infinite; transform-box:fill-box; transform-origin:center; opacity:0 }
+  .steam circle:nth-child(2) { animation-delay:.7s }
+  .steam circle:nth-child(3) { animation-delay:1.3s }
+  .event-mud .splash,.event-water .water-splash,.event-dust .dust { display:block }
+  .splash circle,.water-splash circle { animation:splash 1s ease-out both; transform-origin:280px 202px }
+  .splash circle:nth-child(even),.water-splash circle:nth-child(even) { animation-delay:.1s }
+  .dust { animation:dust 1.2s ease-out both }
+  .event-mirror .loose-mirror { animation:mirror 1s ease-out }
+  .event-luggage .loose-case { animation:luggage 1s ease-in-out }
+  .event-winch .winch-rope { display:block; animation:rope 1s ease-in-out }
+  .feedback-wrong * { animation-play-state:paused!important }
+  @keyframes bounce { 0%,100%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-7px) rotate(-3deg)} 55%{transform:translateY(3px) rotate(2deg)} 80%{transform:translateY(-4px)} }
+  @keyframes jump { 0%,100%{transform:translateY(0)} 35%{transform:translateY(-30px) rotate(-9deg)} 65%{transform:translateY(-20px) rotate(5deg)} 85%{transform:translateY(5px)} }
+  @keyframes winch { 0%{transform:translateX(-12px) rotate(-4deg)} 50%{transform:translateX(12px) rotate(2deg)} 100%{transform:translateX(0)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes road { from{transform:translateX(65px)} to{transform:translateX(-65px)} }
+  @keyframes steam { 0%{transform:translate(0,8px) scale(.5);opacity:0} 20%{opacity:.8} 100%{transform:translate(15px,-45px) scale(2);opacity:0} }
+  @keyframes splash { 0%{transform:translateY(16px) scale(.3);opacity:0} 25%{opacity:1} 70%{opacity:1} 100%{transform:translate(-30px,-38px) scale(1.4);opacity:0} }
+  @keyframes dust { 0%{opacity:0;transform:translateX(30px)} 30%{opacity:.7} 100%{opacity:0;transform:translateX(-50px)} }
+  @keyframes mirror { 0%{transform:translateY(-18px)} 45%{transform:rotate(12deg)} 75%{transform:rotate(-6deg)} 100%{transform:rotate(0)} }
+  @keyframes luggage { 35%{transform:translateY(-22px) rotate(-4deg)} 70%{transform:translateY(3px) rotate(2deg)} }
+  @keyframes rope { 40%{stroke-width:3} 70%{stroke-width:2} }
+  .coin-pop { position:absolute; right:16px; top:12px; background:#fff3c4; color:#7a5410; border:1px solid #e8c45b; font-weight:900; font-size:14px; border-radius:999px; padding:4px 10px; animation:coin 1.2s ease-out both; pointer-events:none }
+  .scene { position:relative }
+  @keyframes coin { 0%{transform:translateY(12px) scale(.6);opacity:0} 20%{transform:none;opacity:1} 75%{opacity:1} 100%{transform:translateY(-18px);opacity:0} }
+  .garage-wallet { display:flex; align-items:center; gap:10px; background:#fff6d6; border:1px solid #f0d78a; border-radius:14px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#6d5a2c }
+  .garage-wallet svg { width:30px; height:30px; flex-shrink:0 }
+  .garage-wallet b { font-size:22px; color:#5a4410; display:block; line-height:1.1 }
+  .garage-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px }
+  .car-card { border:2px solid var(--line); border-radius:16px; background:#fff; padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px }
+  .car-card.active { border-color:var(--green); box-shadow:0 0 0 3px #29765b22 }
+  .car-card svg { width:100%; height:auto; aspect-ratio:300/165; background:linear-gradient(#e7efe2 0 70%,#d3c3a3 70%); border-radius:10px }
+  .car-card h3 { font-size:14px; line-height:1.2 }
+  .car-card p { font-size:11px; color:var(--muted) }
+  .car-card .car-actions { margin-top:auto }
+  .car-card button { width:100%; min-height:40px; border-radius:10px; font-weight:800; font-size:12px }
+  .car-card .buy { background:var(--orange); color:var(--ink) }
+  .car-card .buy:disabled { background:#eef0ea; color:#7f8a82 }
+  .car-card .use { background:var(--ink); color:#fff }
+  .car-card .in-use { background:#d8edc9; color:#245a3f }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:-1px; margin-right:4px; border:1px solid #0002 }
+  dialog { border:1px solid #fff; border-radius:24px; color:var(--ink); background:var(--paper); padding:24px; width:min(640px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; box-shadow:0 30px 100px #102b3540 }
+  dialog::backdrop { background:#102d29a6; backdrop-filter:blur(5px) }
+  .dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px }
+  .dialog-head h2 { font-size:23px; font-weight:900; letter-spacing:-.6px }
+  .close { width:44px; height:44px; flex-shrink:0; border:1px solid var(--line); border-radius:50%; background:transparent; font-size:25px }
+  .intro { color:var(--muted); font-size:13px; line-height:1.6; margin-bottom:16px }
+  .field { display:grid; gap:7px; margin:16px 0 }
+  .field>span { font-weight:800; font-size:12px }
+  select { width:100%; border:1px solid #becbbd; background:#fff; border-radius:10px; min-height:44px; padding:9px 12px }
+  .preset-description { background:#eef1e6; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:12px; color:#435b4f; min-height:62px }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:18px }
+  .welcome-art { width:88px; height:88px; background:var(--orange); border-radius:25px; display:grid; place-items:center; margin:0 auto 17px; transform:rotate(-6deg) }
+  .welcome-art svg { width:60px; height:60px }
+  #welcome { max-width:440px; text-align:center }
+  #welcome h2 { font-size:29px; font-weight:900; letter-spacing:-1px; margin-bottom:6px }
+  #welcome .field { text-align:left }
+  #welcome .primary { width:100%; margin-top:16px }
+  .mini-steps { display:flex; justify-content:center; gap:15px; font-size:11px; color:var(--muted); margin:16px 0 5px }
+  .mini-steps b { color:var(--ink); display:block; font-size:17px }
+  .editor-tools { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px }
+  .editor-mode { display:flex; gap:5px }
+  .editor-mode button { min-height:44px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:transparent; font-weight:750; font-size:12px }
+  .editor-mode .selected { background:var(--ink); color:white }
+  .brushes { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0 }
+  .brush { padding:7px 2px; border:2px solid transparent; border-radius:10px; background:var(--box); min-height:55px; font-size:10px; line-height:1.3 }
+  .brush b { display:block; font-size:16px }
+  .brush[aria-pressed="true"] { border-color:var(--ink); box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--ink) }
+  .grid-caption { font-size:12px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:29px }
+  .grid-caption strong { font-size:14px }
+  .matrix { display:grid; grid-template-columns:22px repeat(10,minmax(0,1fr)); gap:4px; touch-action:none; user-select:none }
+  .axis { display:grid; place-items:center; font-size:11px; color:var(--muted); font-weight:800; min-height:20px }
+  .cell { aspect-ratio:1; border-radius:6px; border:1px solid #183b3515; padding:0; font-size:12px; font-weight:750; min-width:0; color:#244237 }
+  .cell.selected-cell { outline:2px solid var(--ink); outline-offset:-3px }
+  .check { display:flex; align-items:center; gap:8px; font-size:12px; min-height:44px }
+  .check input { width:18px; height:18px; accent-color:var(--green) }
+  .edit-note { font-size:11px; color:var(--muted) }
+  details { border-top:1px solid var(--line); margin-top:14px; padding-top:12px }
+  summary { cursor:pointer; font-size:13px; font-weight:800; padding:5px 0 }
+  .preset-row { display:flex; align-items:center; gap:8px; margin:10px 0 }
+  .preset-row select { flex:1 }
+  .passport-top { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:14px }
+  .passport-top button { width:44px; min-height:44px; border-radius:10px; background:#e8eddf }
+  .stamp-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 12px; padding:13px 0 }
+  .stamp { text-align:center; color:#8b958a; opacity:.65 }
+  .stamp.earned { color:#28705b; opacity:1 }
+  .seal { aspect-ratio:1; border:3px double currentColor; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; padding:9px }
+  .seal:after { content:""; position:absolute; inset:5px; border:1px dashed currentColor; border-radius:50%; pointer-events:none }
+  .seal svg { width:45%; height:45%; margin-bottom:4px }
+  .seal small { font-size:8px; font-weight:900; letter-spacing:1px; text-transform:uppercase }
+  .seal b { font-size:12px; line-height:1.1 }
+  .stamp>p { font-size:10px; margin-top:8px; color:var(--muted) }
+  .stamp.earned .seal { transform:rotate(-7deg); background:#d7e7ce40 }
+  .stamp:nth-child(even).earned .seal { transform:rotate(6deg) }
+  #stage-clear { text-align:center; max-width:400px }
+  .celebration-stamp { width:140px; margin:7px auto 22px; color:var(--green); animation:stamp .5s ease-out }
+  @keyframes stamp { from{transform:scale(1.7) rotate(-20deg);opacity:0} to{transform:scale(1) rotate(-7deg);opacity:1} }
+  #stage-clear h2 { font-size:28px; font-weight:900; letter-spacing:-1px; margin-bottom:8px }
+  #stage-clear .primary { width:100%; margin-top:18px }
+  .service { font-size:12px; background:#e5edda; padding:11px; border-radius:11px; margin-top:15px }
+  .settings-section { padding:15px 0; border-top:1px solid var(--line) }
+  .settings-section h3 { font-size:14px; margin-bottom:7px }
+  .settings-section p { font-size:12px; color:var(--muted); margin-bottom:10px }
+  .settings-buttons { display:flex; flex-wrap:wrap; gap:8px }
+  .danger { color:#a04b2c }
+  .notice { background:#fff0c9; border-radius:10px; padding:10px 13px; font-size:12px; margin-top:10px }
+  .toast { position:fixed; bottom:max(18px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:100; background:var(--ink); color:white; border-radius:12px; padding:12px 18px; width:max-content; max-width:calc(100% - 30px); box-shadow:var(--shadow); font-size:13px; text-align:center; pointer-events:none }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+  @media(min-width:900px) { .app { padding-top:35px } .play { margin-top:16px } .question-panel { padding:27px } .rally { min-height:445px } }
+  @media(max-width:650px) and (orientation:portrait) {
+    .app { padding:5px 10px max(6px,env(safe-area-inset-bottom)) }
+    .topbar { height:51px; gap:5px }
+    .brand { gap:7px } .brand h1 { font-size:17px }
+    .brand-mark { width:34px; height:34px; border-radius:11px } .brand-mark svg { width:25px; height:25px }
+    .brand .eyebrow { display:none }
+    .nav { gap:4px } .nav button { min-width:43px; padding:8px; border-radius:11px }
+    .nav .nav-label { display:none }
+    .deck { margin:5px 0 8px; gap:4px }
+    .box { padding:6px 3px; flex-direction:column; gap:2px; position:relative; border-radius:9px }
+    .box-dot { width:15px; height:4px; border:0; position:absolute; top:5px; right:5px }
+    .box-label { font-size:9px; white-space:nowrap; order:2 }
+    .box-count { margin:0; font-size:18px }
+    .play { grid-template-columns:1fr; border-radius:19px }
+    .stage-heading { padding:10px 13px 0 }
+    .stage-heading h2 { font-size:16px; margin:0 }
+    .stage-heading .eyebrow { font-size:8px }
+    .stage-number { font-size:10px; padding:4px 7px }
+    .scene { min-height:0; height:clamp(114px,19dvh,175px); flex:none }
+    .scene>svg { min-height:0; max-height:none; height:100% }
+    .stage-bottom { padding:0 13px 9px }
+    .event-text { min-height:30px; font-size:11px; max-width:340px; margin:auto }
+    .route { margin-top:4px; gap:7px } .route-label { font-size:10px }
+    .question-panel { padding:11px 13px; gap:6px }
+    .mode-switch button { min-height:34px; padding:4px 9px; font-size:11px }
+    .question { padding:1px 0 4px } .question .eyebrow { display:none }
+    .equation { font-size:clamp(35px,10vw,46px); line-height:1.25 }
+    .answers { gap:7px }
+    .answer { min-height:clamp(57px,8.8dvh,78px); font-size:29px; border-radius:12px }
+    .answer .key { display:none }
+    .feedback-row { min-height:43px; gap:6px }
+    .feedback { font-size:11px } .next { min-height:40px; padding:7px 12px; min-width:85px; font-size:12px }
+    .footnote { font-size:9px; padding:6px 2px } .footnote .motto { display:none }
+  }
+  @media(orientation:landscape) and (max-height:560px) {
+    .app { padding:3px max(12px,env(safe-area-inset-left)) 4px; max-width:1000px }
+    .topbar { height:43px } .brand-mark { width:32px; height:32px; border-radius:10px }
+    .brand h1 { font-size:17px } .brand .eyebrow { display:none }
+    .nav button { min-height:38px; padding:5px 11px; font-size:11px }
+    .deck { margin:3px 0 6px; gap:6px }
+    .box { padding:5px 9px; border-radius:8px; gap:5px }
+    .box-count { font-size:17px } .box-dot { height:14px; width:7px } .box-label { font-size:9px }
+    .play { grid-template-columns:1fr 1.05fr; border-radius:16px; min-height:0; height:max(245px,calc(100dvh - 112px)); margin:0 }
+    .rally { min-height:0 } .stage-heading { padding:9px 12px 0 }
+    .stage-heading h2 { font-size:16px; margin:0 } .stage-heading .eyebrow { font-size:8px }
+    .stage-number { padding:3px 6px; font-size:9px }
+    .scene { min-height:0 } .scene>svg { min-height:0; max-height:180px }
+    .stage-bottom { padding:0 12px 9px }
+    .event-text { font-size:10px; min-height:28px }
+    .route { margin-top:3px } .route-label { font-size:9px }
+    .question-panel { padding:9px 14px; gap:4px; justify-content:space-between }
+    .mode-switch button { min-height:28px; padding:3px 8px; font-size:10px }
+    .card-level { font-size:9px }
+    .question { padding:0 } .question .eyebrow { display:none }
+    .equation { font-size:35px; line-height:1.15 }
+    .answers { gap:6px; flex:1; max-height:150px }
+    .answer { min-height:47px; font-size:25px; border-radius:10px }
+    .answer .key { display:none }
+    .feedback-row { min-height:34px }
+    .feedback { font-size:10px }
+    .next { min-height:33px; padding:6px 10px; font-size:11px; min-width:76px }
+    .footnote { padding:4px 2px; font-size:9px }
+  }
+  @media(max-width:450px) {
+    .brand h1 { font-size:15px; white-space:nowrap } .brand-mark { display:none }
+    .garage-grid { grid-template-columns:1fr 1fr; gap:7px } .car-card { padding:6px 7px 8px } .car-card h3 { font-size:12px }
+    .nav button { min-width:40px; padding:7px } .nav button span { font-size:13px }
+    dialog { padding:17px; border-radius:19px }
+    .dialog-head h2 { font-size:21px }
+    .matrix { gap:3px; grid-template-columns:17px repeat(10,minmax(0,1fr)) }
+    .cell { font-size:10px; border-radius:4px }
+    .brush { font-size:9px }
+    .grid-caption { font-size:10px } .grid-caption strong { font-size:12px }
+    .stamp-grid { gap:14px 8px } .seal b { font-size:10px } .seal small { font-size:6px; letter-spacing:.5px }
+  }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z"/><path d="M9 3v16M15 5v16"/></g></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 17h14l2 4H3Z"/><path d="M8 17v-4h8v4M10 13V8a4 4 0 1 1 4 0v5"/></g></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6M16 9v6M9 15v6" stroke-width="4"/></g></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f4c542" stroke="#9a6d12" stroke-width="1.8"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6d12" stroke-width="1.3"/><path d="M12 8.5v7M10 10h3.2a1.2 1.2 0 0 1 0 2.4h-2.4a1.2 1.2 0 0 0 0 2.4H14" fill="none" stroke="#9a6d12" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-jeep" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 43V25h29l9 11h9v12H9M15 25l5-12h19l5 18M27 15v15M12 35h26M18 10h23"/><circle cx="20" cy="48" r="7" fill="#f4ac35"/><circle cx="47" cy="48" r="7" fill="#f4ac35"/><path d="M50 39h4"/></g></symbol>
+    <symbol id="i-forest" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="m21 6-15 24h9L4 46h34L27 30h9ZM21 46v12m23-40-9 15h6l-6 12h23l-8-12h6ZM46 45v13M8 58h48"/></g></symbol>
+    <symbol id="i-dunes" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="47" cy="14" r="7"/><path d="M3 42q18-32 38 0M20 43q21-25 41 0M3 52q17-9 29 0t29 0M12 30q6-1 10 3"/></g></symbol>
+    <symbol id="i-river" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 33q7-7 14 0t14 0t14 0t14 0M4 45q7-7 14 0t14 0t14 0t14 0M4 57q7-7 14 0t14 0t14 0t14 0M8 24l12-15 14 15M31 23l11-18 14 19"/></g></symbol>
+    <symbol id="i-snow" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M32 4v56M8 18l48 28M8 46l48-28M23 10l9 8 9-8M23 54l9-8 9 8M8 29l11-3-3-11M48 49l-3-11 11-3M8 35l11 3-3 11M48 15l-3 11 11 3"/></g></symbol>
+    <symbol id="i-marsh" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 51q7-5 14 0t14 0t14 0t14 0M21 49V19M43 49V12M21 38 9 30M43 34l11-10M32 49V32"/><path d="M21 12v12M43 5v14" stroke-width="7"/></g></symbol>
+    <symbol id="i-canyon" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M3 55 9 15h16l8 40ZM31 55 41 6h13l7 49ZM8 29h18M37 25h20M6 43h24M34 40h25"/></g></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><svg aria-hidden="true"><use href="#i-jeep"/></svg></div>
+      <div><h1>Rajd tabliczki</h1><p class="eyebrow">Małe działania. Wielka przygoda.</p></div>
+    </div>
+    <nav class="nav" aria-label="Menu gry">
+      <button id="open-progress" aria-label="Mapa postępu"><svg aria-hidden="true"><use href="#i-map"/></svg><span class="nav-label">Postęp</span></button>
+      <button id="open-garage" aria-label="Garaż i monety"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="coin-count">0</span></button>
+      <button id="open-passport" aria-label="Paszport pieczątek"><svg aria-hidden="true"><use href="#i-stamp"/></svg><span id="stamp-count">0</span></button>
+      <button id="open-settings" aria-label="Ustawienia i zapis"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </nav>
+  </header>
+  <section class="deck" id="deck" aria-label="Liczba fiszek w przegródkach"></section>
+  <main class="play">
+    <section class="rally" aria-label="Trasa rajdu">
+      <div class="stage-heading">
+        <div><p class="eyebrow" id="expedition-label">Wyprawa 01 / leśny szlak</p><h2 id="terrain-name">Błotny las</h2></div>
+        <span class="stage-number" id="stage-label">Etap 1 / 6</span>
+      </div>
+      <div class="scene" id="scene" data-terrain="0">
+        <svg viewBox="0 0 640 280" role="img" aria-labelledby="scene-title">
+          <title id="scene-title">Żółta terenówka na rajdowym szlaku</title>
+          <defs>
+            <linearGradient id="paint" x2=".25" y2="1"><stop stop-color="#ffd46f"/><stop offset="1" stop-color="#efa73b"/></linearGradient>
+            <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#d3edf0"/><stop offset="1" stop-color="#75a9ac"/></linearGradient>
+            <pattern id="tread" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><rect width="5" height="12" fill="#192d2d"/></pattern>
+          </defs>
+          <path class="sky" d="M0 0h640v280H0z"/>
+          <circle cx="515" cy="47" r="27" fill="#fff9d6" opacity=".8"/>
+          <g fill="none" stroke="#fff" opacity=".5" stroke-width="5" stroke-linecap="round"><path d="M69 40h44m10 0h17M359 26h32m9 0h14"/></g>
+          <path class="mountain" d="M0 132 98 53l89 70L301 43l110 94 93-67 136 67v143H0Z"/>
+          <path class="snow-cap" d="m263 69 38-26 42 36-24-7-17 9-15-16-14 11ZM70 76l28-23 29 25-20-6-11 12-9-13Z" fill="#f7fbf6"/>
+          <path class="hill" d="M0 143q90-38 195-2t211-6 234 12v133H0Z"/>
+          <g class="forest" fill="#416c57">
+            <path d="m60 63-26 50h15l-24 31h70l-23-31h15ZM137 100l-18 33h11l-16 23h48l-17-23h11ZM564 73l-24 44h14l-22 31h64l-22-31h13Z"/>
+            <path d="M57 135h6v31h-6M561 141h6v23h-6" fill="#59654b"/>
+          </g>
+          <g class="desert" fill="none" stroke="#6b8e65" stroke-width="10" stroke-linecap="round"><path d="M80 151V86M80 120H64V99M80 133h19v-23M557 162v-44m0 24h14v-15"/></g>
+          <path class="ground" d="M0 173q96-23 221-5t233 0 186 9v103H0Z"/>
+          <path class="road" d="M0 213q117-40 265-15t375-11v68q-175 30-354-1T0 267Z"/>
+          <g class="road-marks" fill="none" stroke="#5d593f" stroke-linecap="round" opacity=".23"><path d="M26 231h56m32-11h65m289 12h70m33-21h56M151 259h61m329 11h73" stroke-width="4"/><path d="M20 246h28m388 2h52" stroke-width="2"/></g>
+          <g class="river-stones" fill="#728581" stroke="#58726e" stroke-width="2"><path d="m66 214 11-15 26 1 13 14-22 7ZM485 242l12-20 24 2 12 16-21 6Z"/></g>
+          <g class="reeds" fill="none" stroke="#4e6949" stroke-width="4" stroke-linecap="round"><path d="M75 218v-35m0 20-13-11m30 24v-44M529 214v-35m0 24 15-14"/><path d="M75 182v8m17-21v10m437-6v11" stroke="#6c5839" stroke-width="7"/></g>
+          <g opacity=".65" fill="#faf5da"><circle cx="175" cy="186" r="2"/><circle cx="482" cy="195" r="3"/><circle cx="557" cy="249" r="2"/></g>
+          <g transform="translate(575 113) rotate(5)"><path d="M0 14v64" stroke="#665c43" stroke-width="5"/><path d="M-23 0h45v27h-45Z" fill="#f7e9be" stroke="#9e8a59" stroke-width="2"/><text x="0" y="18" text-anchor="middle" font-size="13" font-weight="900" fill="#486449">PK →</text></g>
+          <ellipse cx="316" cy="234" rx="132" ry="17" fill="#243e3830"/>
+          <g class="dust" fill="#e5c18a"><ellipse cx="178" cy="215" rx="57" ry="22"/><circle cx="140" cy="195" r="22"/><circle cx="184" cy="187" r="19"/></g>
+          <path class="winch-rope" d="M444 206 574 181" fill="none" stroke="#3d5554" stroke-width="2"/>
+          <g class="car-shell">
+            <g id="car-body"></g>
+            <g id="fx-luggage">
+              <g class="case-intact"><rect x="258" y="63" width="43" height="16" rx="4" fill="#b86643" stroke="#2a3534" stroke-width="2"/><path d="M270 64v14m19-14v14" stroke="#f6d294" stroke-width="3"/><rect x="305" y="67" width="26" height="12" rx="4" fill="#6d8f7e" stroke="#2a3534" stroke-width="2"/></g>
+              <g class="loose-case"><rect x="252" y="55" width="43" height="16" rx="4" fill="#b86643" stroke="#2a3534" stroke-width="2" transform="rotate(-14 273 63)"/><path d="M264 56v14m19-17v14" stroke="#f6d294" stroke-width="3" transform="rotate(-14 273 63)"/><rect x="308" y="68" width="26" height="12" rx="4" fill="#6d8f7e" stroke="#2a3534" stroke-width="2"/><path d="M262 74q20 12 44 4" fill="none" stroke="#2a3534" stroke-width="2"/></g>
+            </g>
+            <g id="fx-mirror">
+              <g class="mirror-intact"><path d="m344 137 9 2" stroke="#2a3534" stroke-width="3"/><rect x="351" y="129" width="11" height="15" rx="4" fill="var(--car-paint)" stroke="#2a3534" stroke-width="2"/></g>
+              <g class="loose-mirror"><path d="m344 137 4 20" stroke="#2a3534" stroke-width="2"/><rect x="342" y="156" width="11" height="15" rx="4" fill="var(--car-paint)" stroke="#2a3534" stroke-width="2" transform="rotate(24 348 162)"/></g>
+            </g>
+            <g class="mud-on-car" fill="#7d5f3f"><path d="M286 138q8-17 18-5t16-4 15 12Z"/><ellipse cx="300" cy="174" rx="20" ry="6"/><circle cx="324" cy="165" r="4"/><circle cx="282" cy="183" r="4"/><ellipse cx="380" cy="162" rx="12" ry="4"/><circle cx="227" cy="170" r="5"/></g>
+            <g class="steam" fill="#fffcf2"><circle cx="394" cy="138" r="10"/><circle cx="404" cy="131" r="14"/><circle cx="382" cy="127" r="12"/></g>
+          </g>
+          <g class="splash" fill="#866442"><circle cx="218" cy="197" r="12"/><circle cx="181" cy="184" r="7"/><circle cx="203" cy="161" r="5"/><circle cx="279" cy="178" r="9"/><circle cx="419" cy="194" r="10"/><circle cx="449" cy="179" r="6"/><circle cx="248" cy="159" r="4"/></g>
+          <g class="water-splash" fill="#c6f0ec" stroke="#74b8c1" stroke-width="2"><circle cx="216" cy="194" r="14"/><circle cx="184" cy="173" r="7"/><circle cx="248" cy="158" r="6"/><circle cx="415" cy="192" r="14"/><circle cx="450" cy="164" r="7"/><circle cx="424" cy="148" r="4"/></g>
+        </svg>
+      </div>
+      <div class="stage-bottom">
+        <p class="event-text" id="event-text" aria-live="polite">Silnik gotowy. Pierwsza pieczątka czeka!</p>
+        <div class="route"><div class="route-line" id="route-line" aria-hidden="true"></div><span class="route-label" id="route-label">0 / 5 do pieczątki</span></div>
+      </div>
+    </section>
+    <section class="question-panel" aria-label="Fiszka i odpowiedzi">
+      <div class="question-meta">
+        <div class="mode-switch" aria-label="Działania">
+          <button id="mode-mult" class="selected" aria-pressed="true">Mnożenie</button>
+          <button id="mode-div" aria-pressed="false">Dzielenie · 🔒</button>
+        </div>
+        <span class="card-level" id="card-level">Do nauki</span>
+      </div>
+      <div class="question"><p class="eyebrow">Twój ruch, kierowco</p><div class="equation" id="equation" aria-live="polite">7 × 8 = ?</div></div>
+      <div class="answers" id="answers" aria-label="Wybierz poprawny wynik"></div>
+      <div class="feedback-row">
+        <p class="feedback" id="feedback" aria-live="polite">Wybierz wynik i ruszaj w trasę.</p>
+        <button class="primary next" id="next" hidden>Dalej →</button>
+      </div>
+    </section>
+  </main>
+  <footer class="footnote"><span id="save-status">Postęp zapisuje się automatycznie.</span><span class="motto">Bez pośpiechu. Każda dobra odpowiedź to przygoda.</span></footer>
+</div>
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <div class="welcome-art"><svg aria-hidden="true"><use href="#i-jeep"/></svg></div>
+  <p class="eyebrow">Twoja matematyczna wyprawa</p>
+  <h2 id="welcome-title">Jedziemy po pieczątki?</h2>
+  <p class="intro">Wybierz wynik, pokonuj bezdroża, zbieraj pieczątki i monety na nowe terenówki. Na trasie może się trochę… pobrudzić!</p>
+  <div class="mini-steps"><span><b>5</b>trafień do pieczątki</span><span><b>6</b>terenów do odkrycia</span><span><b>7</b>terenówek w salonie</span></div>
+  <label class="field"><span>Od czego zaczynamy?</span><select id="start-preset"></select></label>
+  <p class="preset-description" id="start-description"></p>
+  <button class="primary" id="start-game">W drogę! →</button>
+  <button class="soft-btn" id="welcome-import" style="margin-top:9px;width:100%">Mam już plik zapisu</button>
+  <p class="edit-note" style="margin-top:12px">Poziom startowy możesz później dopasować na mapie postępu.</p>
+</dialog>
+
+<dialog id="progress-dialog" aria-labelledby="progress-title">
+  <div class="dialog-head"><div><p class="eyebrow">Warsztat wiedzy</p><h2 id="progress-title">Twoja mapa 10 × 10</h2></div><button class="close" data-close="progress-dialog" aria-label="Anuluj edycję">×</button></div>
+  <p class="intro">Wybierz przegródkę poniżej i maluj pola. Możesz dotykać pojedynczych fiszek albo przeciągać pędzlem.</p>
+  <div class="editor-tools"><div class="editor-mode"><button id="edit-mult">Mnożenie</button><button id="edit-div">Dzielenie</button></div><button class="soft-btn" id="undo-edit" disabled>Cofnij ruch</button></div>
+  <div class="brushes" id="brushes" aria-label="Pędzel: docelowa przegródka"></div>
+  <div class="grid-caption"><strong id="selected-equation">Wybierz fiszkę na mapie</strong><span id="grid-hint">Wiersz × kolumna</span></div>
+  <div class="matrix" id="matrix" aria-label="Mapa 100 fiszek"></div>
+  <label class="check"><input type="checkbox" id="mirror-edit">Zaznaczaj też lustrzane działanie (np. 6 × 7 i 7 × 6)</label>
+  <p class="edit-note">Kolor oznacza przegródkę. Zmiany trafią do gry dopiero po „Zastosuj”.</p>
+  <details id="presets-details"><summary>Ustaw poziom startowy mnożenia</summary>
+    <div class="preset-row"><select id="edit-preset" aria-label="Poziom startowy mnożenia"></select><button class="soft-btn" id="preview-preset">Podgląd</button></div>
+    <p class="preset-description" id="edit-description"></p>
+    <p class="edit-note" style="margin-top:8px">Podgląd zastępuje układ mnożenia w edytorze. Nie zmienia dzielenia ani pieczątek. Możesz go cofnąć.</p>
+  </details>
+  <div class="dialog-actions"><button class="soft-btn" data-close="progress-dialog">Anuluj</button><button class="primary" id="apply-edit">Zastosuj i wróć do rajdu</button></div>
+</dialog>
+
+<dialog id="passport-dialog" aria-labelledby="passport-title">
+  <div class="dialog-head"><div><p class="eyebrow">Pamiątki z bezdroży</p><h2 id="passport-title">Paszport rajdu</h2></div><button class="close" data-close="passport-dialog" aria-label="Zamknij paszport">×</button></div>
+  <p class="intro" id="passport-summary"></p>
+  <div class="passport-top"><button id="passport-prev" aria-label="Poprzednia wyprawa">←</button><strong id="passport-page"></strong><button id="passport-next" aria-label="Następna wyprawa">→</button></div>
+  <div class="stamp-grid" id="stamp-grid"></div>
+  <div class="dialog-actions"><button class="primary" data-close="passport-dialog">Wracam na szlak →</button></div>
+</dialog>
+
+<dialog id="garage-dialog" aria-labelledby="garage-title">
+  <div class="dialog-head"><div><p class="eyebrow">Salon terenówek</p><h2 id="garage-title">Garaż</h2></div><button class="close" data-close="garage-dialog" aria-label="Zamknij garaż">×</button></div>
+  <div class="garage-wallet"><svg aria-hidden="true"><use href="#i-coin"/></svg><div><b id="garage-coins">0</b>monet · dobra odpowiedź +10 (dzielenie +20), pieczątka +25</div></div>
+  <div class="garage-grid" id="garage-grid"></div>
+  <div class="dialog-actions"><button class="primary" data-close="garage-dialog">Wracam na szlak →</button></div>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-head"><div><p class="eyebrow">Baza wyprawy</p><h2 id="settings-title">Ustawienia i zapis</h2></div><button class="close" data-close="settings-dialog" aria-label="Zamknij ustawienia">×</button></div>
+  <div class="settings-section"><h3>Dźwięki przygody</h3><label class="check"><input type="checkbox" id="sound-setting">Silnik, chlupnięcia i pieczątki</label></div>
+  <div class="settings-section"><h3>Twój zapis</h3><p>Gra pamięta postęp w tej przeglądarce. Pobierz plik, żeby zachować kopię lub przenieść grę na inny telefon.</p><div class="settings-buttons"><button class="primary" id="export-save">Pobierz zapis</button><button class="soft-btn" id="import-save">Wczytaj zapis</button></div><p id="import-message" class="notice" hidden role="status"></p></div>
+  <div class="settings-section"><h3>Dzielenie</h3><p id="division-description"></p><button class="soft-btn" id="unlock-division">Odblokuj wcześniej</button></div>
+  <div class="settings-section"><h3>Jak działa nauka?</h3><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
+  <div class="settings-section"><button class="soft-btn danger" id="reset-game">Zacznij nową grę…</button></div>
+</dialog>
+
+<dialog id="stage-clear" aria-labelledby="clear-title">
+  <p class="eyebrow">Punkt kontrolny zdobyty</p>
+  <div class="celebration-stamp" id="earned-stamp"></div>
+  <h2 id="clear-title">Jest pieczątka!</h2>
+  <p class="intro" id="clear-description"></p>
+  <p class="service" style="background:#fff3c4">Premia za pieczątkę: <b>+25 monet</b> do garażu!</p>
+  <p class="service">Serwis gotowy: umyta szyba, chłodny silnik, lusterko na miejscu. Terenówka znów jak nowa!</p>
+  <button class="primary" id="continue-stage">Na następny szlak →</button>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dialog-head"><h2 id="confirm-title"></h2></div>
+  <p class="intro" id="confirm-description"></p>
+  <div class="dialog-actions"><button class="soft-btn" id="confirm-cancel">Anuluj</button><button class="primary" id="confirm-yes">Potwierdź</button></div>
+</dialog>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript>Włącz JavaScript w przeglądarce, żeby uruchomić grę.</noscript>
+<script>
+(() => {
+  "use strict";
+  // Zapis zawiera tylko przegródki i stan wyprawy. Równania są odtwarzane z indeksu 0–99.
+  const KEY = "rajd-tabliczki-v1";
+  const BOXES = ["Nowe", "Do nauki", "Znane", "Bardzo znane", "Nauczone"];
+  const SHORT_BOXES = ["Nowe", "Do nauki", "Znane", "B. znane", "Nauczone"];
+  const TERRAINS = [
+    {name:"Błotny las", sub:"leśny szlak", seal:"LAS", icon:"forest", events:["mud","jump","mirror","heat","winch","luggage"]},
+    {name:"Złote wydmy", sub:"pustynny szlak", seal:"WYDMY", icon:"dunes", events:["dust","jump","heat","luggage","winch"]},
+    {name:"Przez rwącą rzekę", sub:"wodna przeprawa", seal:"RZEKA", icon:"river", events:["water","jump","mirror","luggage","winch"]},
+    {name:"Śnieżna przełęcz", sub:"wysoko w górach", seal:"ŚNIEG", icon:"snow", events:["jump","heat","luggage","winch","mirror"]},
+    {name:"Tajemnicze bagna", sub:"zielone bezdroża", seal:"BAGNO", icon:"marsh", events:["mud","water","winch","mirror","heat","luggage"]},
+    {name:"Skalny kanion", sub:"ostatni punkt kontrolny", seal:"KANION", icon:"canyon", events:["jump","dust","mirror","heat","luggage","winch"]}
+  ];
+  const EVENTS = {
+    mud:"CHLUP! Kałuża zdobyta. Kto widzi coś przez tę szybę?",
+    jump:"Hop! Przez kamienie jak górska kozica!",
+    mirror:"Gałąź! Lusterko wisi na kabelku. Jedziemy dalej!",
+    heat:"Psssss! Silnik paruje po dzielnym podjeździe!",
+    winch:"Wyciągarka napięta… i hop! Koleina za nami!",
+    luggage:"Ale podskok! Plecak prawie poleciał na wycieczkę!",
+    water:"PLASK! Wielka fala, mała terenówka. Udało się!",
+    dust:"Wziuuum! Została po nas tylko chmura kurzu!"
+  };
+  const PRESETS = [
+    {id:"zero", name:"Od zera", desc:"Wszystkie 100 fiszek zaczyna jako „Nowe”. Poznamy je po kolei, w małych paczkach."},
+    {id:"beginner", name:"Początkujący", desc:"×1 i ×10: bardzo znane. ×2 i przekątna (np. 7×7): znane. Pozostałe: nowe."},
+    {id:"intermediate", name:"Średniozaawansowany", desc:"×1 i ×10: nauczone. ×2 i ×5: bardzo znane. ×3, ×4 i przekątna: znane. Pozostałe: nowe."},
+    {id:"advanced", name:"Zaawansowany", desc:"×1, ×2, ×5, ×10: nauczone. ×3, ×4, ×9 i przekątna: bardzo znane. Pozostałe: znane."},
+    {id:"review", name:"Utrwalam całość", desc:"Wszystkie fiszki są nauczone. Sprawdzamy je w powtórkach; trudniejsze wrócą do ćwiczeń."}
+  ];
+
+  // Terenówki: wspólna geometria nadwozia (koła zawsze w x=239 i x=398) + charakterystyczne detale.
+  const CARS = [
+    {id:"jimny", name:"Suzuki Jimny", color:"żółty", price:0, paint:"#f2c230", shade:"#c9951a", roof:"#232c2b", glass:"#bfe3e6",
+     g:{xr:206,xf:437,b:196,belt:146,hf:151,ws:343,wt:336,roof:97,rt:209}, pillars:[268], doors:[272], flare:"square", spare:true, rack:true, extra:"jimny"},
+    {id:"xj", name:"Jeep Cherokee XJ", color:"czerwony", price:120, paint:"#c8352e", shade:"#93231f", roof:"#c8352e", glass:"#b9d9e2",
+     g:{xr:188,xf:454,b:191,belt:151,hf:157,ws:358,wt:322,roof:104,rt:199}, pillars:[262,300], doors:[260,304], flare:"flat", rails:true, extra:"xj"},
+    {id:"defender", name:"Land Rover Defender", color:"zielony", price:220, paint:"#3f6e4b", shade:"#2b5136", roof:"#f1f0e6", glass:"#c2dfe0",
+     g:{xr:192,xf:446,b:195,belt:150,hf:153,ws:350,wt:341,roof:88,rt:193}, pillars:[244,292], doors:[290], flare:"square", spare:true, rack:true, snorkel:true, extra:"defender"},
+    {id:"rubicon", name:"Jeep Wrangler Rubicon", color:"niebieski", price:350, paint:"#2f72cf", shade:"#1f4f99", roof:"#1d2526", glass:"#bad9ea", hardtop:true,
+     g:{xr:200,xf:446,b:192,belt:146,hf:148,ws:352,wt:347,roof:90,rt:205}, pillars:[262,300], doors:[262,302], flare:"trapez", spare:true, extra:"rubicon"},
+    {id:"bronco", name:"Ford Bronco", color:"pomarańczowy", price:500, paint:"#ec7a2a", shade:"#b8541a", roof:"#f4f2ea", glass:"#bfdde6",
+     g:{xr:198,xf:448,b:192,belt:148,hf:150,ws:352,wt:338,roof:92,rt:206}, pillars:[258,298], doors:[258,300], flare:"trapez", spare:true, extra:"bronco"},
+    {id:"fj40", name:"Toyota Land Cruiser FJ40", color:"turkusowy", price:700, paint:"#48a9a6", shade:"#2f7c79", roof:"#f6f4ea", glass:"#c9e6e6",
+     g:{xr:207,xf:436,b:190,belt:150,hf:150,ws:346,wt:344,roof:97,rt:208}, pillars:[280], doors:[284], flare:"none", spare:true, extra:"fj40"},
+    {id:"gclass", name:"Mercedes klasa G", color:"czarny", price:1000, paint:"#20262a", shade:"#0f1214", roof:"#20262a", glass:"#9fb9c4",
+     g:{xr:194,xf:449,b:194,belt:148,hf:151,ws:353,wt:346,roof:86,rt:196}, pillars:[262,302], doors:[262,304], flare:"square", spare:true, rack:true, extra:"gclass"}
+  ];
+  const lerp = (a,b,t) => a+(b-a)*t;
+  function carSvg(c) {
+    const g = c.g, b = g.b, ink = "#1c2827";
+    const arch = x => `L${x-37} ${b}A37 37 0 0 1 ${x+37} ${b}`;
+    const wsAt = y => lerp(g.ws,g.wt,(g.belt-y)/(g.belt-g.roof));
+    const body = `M${g.xr} ${b}${arch(239)}${arch(398)}L${g.xf} ${b}L${g.xf} ${g.hf}Q${g.xf} ${g.hf-3} ${g.xf-6} ${g.hf-3}L${g.ws} ${g.belt}L${g.wt} ${g.roof}L${g.rt+4} ${g.roof}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}Z`;
+    const house = `M${g.ws} ${g.belt}L${g.wt} ${g.roof}L${g.rt+4} ${g.roof}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}L${g.xr} ${g.belt}Z`;
+    const gt = g.roof+9, gb = g.belt-5;
+    const glass = `M${wsAt(gb)-8} ${gb}L${wsAt(gt)-6} ${gt}L${g.xr+9} ${gt}L${g.xr+9} ${gb}Z`;
+    const wheel = x => `<circle cx="${x}" cy="211" r="31" fill="#1b2524"/><g class="tire"><circle cx="${x}" cy="211" r="27" fill="none" stroke="#33413f" stroke-width="6" stroke-dasharray="6 5"/><circle cx="${x}" cy="211" r="17" fill="${c.id==="gclass"?"#cfd6d8":c.id==="fj40"?"#f2f1ea":"#46514f"}" stroke="#121a19" stroke-width="3"/>${[0,72,144,216,288].map(a => `<circle cx="${(x+10*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(211+10*Math.sin(a*Math.PI/180)).toFixed(1)}" r="2.6" fill="#121a19" opacity=".55"/>`).join("")}<circle cx="${x}" cy="211" r="5" fill="${c.paint}" stroke="#121a19" stroke-width="1.5"/></g>`;
+    const flare = x => ({
+      square:`<path d="M${x-42} ${b+1}L${x-38} ${b-33}L${x+38} ${b-33}L${x+42} ${b+1}" fill="none" stroke="${ink}" stroke-width="9" stroke-linejoin="round"/>`,
+      trapez:`<path d="M${x-45} ${b+2}L${x-30} ${b-37}L${x+30} ${b-37}L${x+45} ${b+2}" fill="none" stroke="${ink}" stroke-width="10" stroke-linejoin="round"/>`,
+      flat:`<path d="M${x-39} ${b}V${b-28}H${x+39}V${b}" fill="none" stroke="${ink}" stroke-width="6" stroke-linejoin="round"/>`,
+      none:""
+    })[c.flare];
+    let out = `<path d="M${g.xr+12} ${b-2}H${g.xf-10}l-6 16H${g.xr+18}Z" fill="#1b2524"/>`;
+    out += [239,398].map(x => `<path d="M${x-37} ${b}A37 37 0 0 1 ${x+37} ${b}Z" fill="#2a3635"/>`).join("")+wheel(239)+wheel(398);
+    if (c.spare) out += `<rect x="${g.xr-17}" y="${g.belt-10}" width="17" height="58" rx="7" fill="${ink}"/><rect x="${g.xr-14}" y="${g.belt-4}" width="9" height="46" rx="4" fill="${c.id==="gclass"?"#aab4b7":c.id==="bronco"?"#f4f2ea":"#3b4746"}"/>`;
+    out += `<path d="${body}" fill="${c.paint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+    out += `<path d="M${g.xr+2} ${g.belt+16}H${g.xf-2}" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>`;
+    out += `<path d="M${g.xr+3} ${b-2}H202M276 ${b-2}H361M435 ${b-2}H${g.xf-3}" stroke="${c.shade}" stroke-width="10"/>`;
+    out += c.hardtop ? `<path d="${house}" fill="${c.roof}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>` : `<path d="M${g.wt+1} ${g.roof}L${g.rt+4} ${g.roof}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}V${g.roof+10}H${wsAt(g.roof+10)}Z" fill="${c.roof}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    out += `<path d="${glass}" fill="${c.glass}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    out += `<path d="M${wsAt(gb)-20} ${gb-2}L${wsAt(gt)-14} ${gt+2}h-9L${wsAt(gb)-30} ${gb-2}Z" fill="#fff" opacity=".45"/>`;
+    for (const x of c.pillars) out += `<rect x="${x-4}" y="${gt-1}" width="8" height="${gb-gt+2}" fill="${c.hardtop?c.roof:c.paint}" stroke="${ink}" stroke-width="2"/>`;
+    for (const x of c.doors) out += `<path d="M${x} ${g.belt}V${b-4}" stroke="${ink}" stroke-opacity=".55" stroke-width="2"/><rect x="${x+9}" y="${g.belt+7}" width="13" height="4" rx="2" fill="${ink}" opacity=".7"/>`;
+    out += `<path d="M${g.ws} ${g.belt}L${g.wt} ${g.roof}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
+    out += flare(239)+flare(398);
+    out += `<rect x="${g.xf-3}" y="${b-17}" width="16" height="15" rx="3" fill="${c.id==="fj40"?"#d9dedd":ink}"/><rect x="${g.xr-10}" y="${b-16}" width="14" height="13" rx="3" fill="${c.id==="fj40"?"#d9dedd":ink}"/>`;
+    out += `<rect x="${g.xr-1}" y="${g.belt+4}" width="6" height="14" rx="2" fill="#e04a3a" stroke="${ink}" stroke-width="1.5"/>`;
+    if (c.rack) out += `<path d="M${g.rt+12} ${g.roof-2}V${g.roof-11}H${wsAt(g.roof)-10}V${g.roof-2}M${g.rt+40} ${g.roof-11}V${g.roof-2}M${g.rt+80} ${g.roof-11}V${g.roof-2}" fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
+    if (c.rails) out += `<path d="M${g.rt+12} ${g.roof-1}V${g.roof-7}H${wsAt(g.roof)-14}V${g.roof-1}" fill="none" stroke="#2a3534" stroke-width="3.5"/>`;
+    if (c.snorkel) out += `<path d="M${g.ws+14} ${g.belt+20}V${g.belt+2}L${g.wt+10} ${g.roof+4}V${g.roof-14}h9" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const extras = {
+      jimny:`<rect x="${g.xf-4}" y="${g.hf+2}" width="9" height="${b-g.hf-20}" rx="2" fill="${ink}"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M370 ${g.hf+10}h40" stroke="${ink}" stroke-width="2" opacity=".5"/><path d="M${g.xf-30} ${g.hf+20}h14m-14 6h14m-14 6h14" stroke="${ink}" stroke-width="2" opacity=".6"/>`,
+      xj:`<path d="M${g.xr} ${b-8}H202M276 ${b-8}H361M435 ${b-8}H${g.xf}" stroke="#262c2c" stroke-width="13"/><rect x="${g.xf-6}" y="${g.hf+3}" width="10" height="11" rx="1" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><rect x="${g.xf-6}" y="${g.hf+16}" width="10" height="5" fill="#f2a63b" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws-4} ${g.belt+3}H${g.xf-10}" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`,
+      defender:`<path d="M${g.xf-2} ${g.hf+3}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+14}" r="6" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><rect x="${g.rt+20}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><rect x="${g.rt+54}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws+6} ${g.belt+2}h44l3 8h-47Z" fill="#a8b0ac" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws+10} ${g.belt+6}h3m6 0h3m6 0h3m6 0h3" stroke="${ink}" stroke-width="2"/><path d="M${g.xr+10} ${b+3}h${g.xf-g.xr-24}" stroke="#2c3433" stroke-width="5" opacity=".9"/>`,
+      rubicon:`<path d="M${g.xf-5} ${g.hf+2}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M372 ${g.belt+5}h22m-22 5h22m-22 5h22" stroke="${ink}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><text x="${g.ws+25}" y="${g.belt+32}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="1">RUBICON</text>${c.doors.map(x => `<rect x="${x-3}" y="${g.belt+5}" width="7" height="6" fill="${ink}"/><rect x="${x-3}" y="${b-24}" width="7" height="6" fill="${ink}"/>`).join("")}<rect x="${g.xf+6}" y="${b-23}" width="12" height="9" rx="2" fill="#a9b3b1" stroke="${ink}" stroke-width="2"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>`,
+      bronco:`<path d="M${g.wt-2} ${g.roof+1}H${g.rt+4}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+8}V${g.roof+12}H${wsAt(g.roof+12)}Z" fill="${c.roof}" stroke="${ink}" stroke-width="2.5"/><path d="M${g.xf-18} ${g.hf-3}l6 -7h10l2 7" fill="${c.paint}" stroke="${ink}" stroke-width="2"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-4} ${g.hf+3}v${b-g.hf-22}" stroke="${ink}" stroke-width="5"/><text x="${g.ws+28}" y="${g.belt+33}" text-anchor="middle" font-size="10" font-weight="900" fill="${ink}" font-family="system-ui,sans-serif" letter-spacing="1.5">BRONCO</text><path d="M${g.xr+9} ${g.roof+9}L${g.xr+40} ${g.roof+9}L${g.xr+9} ${g.belt-5}" fill="${c.paint}" stroke="${ink}" stroke-width="2"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>`,
+      fj40:`<path d="M${g.xf+6} ${b}Q${g.xf+6} ${b-44} 398 ${b-46}Q362 ${b-44} 356 ${b-8}" fill="${c.paint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M200 ${b}Q202 ${b-40} 239 ${b-42}Q276 ${b-40} 278 ${b}" fill="none" stroke="${ink}" stroke-width="3"/><circle cx="${g.xf+1}" cy="${b-34}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-8} ${g.hf+2}v12" stroke="#d9dedd" stroke-width="5"/><path d="M${g.ws-2} ${g.belt+2}H${g.xr+6}" stroke="#f6f4ea" stroke-width="4"/>`,
+      gclass:`<rect x="${g.xf-17}" y="${g.hf-9}" width="12" height="7" rx="3" fill="#f39b2b" stroke="#0b0d0e" stroke-width="1.5"/><circle cx="${g.xf+2}" cy="${g.hf+14}" r="7" fill="#eef6ff" stroke="#c7cfd2" stroke-width="2.5"/><path d="M${g.xf-3} ${g.hf+24}v${b-g.hf-42}" stroke="#c7cfd2" stroke-width="3"/><path d="M${g.xr+6} ${g.belt+22}H${g.xf-6}" stroke="#454d51" stroke-width="7" stroke-linecap="round"/><path d="M${g.xr+6} ${g.belt+22}H${g.xf-6}" stroke="#7d878b" stroke-width="1.5"/>${c.doors.map(x => `<circle cx="${x+15}" cy="${g.belt+9}" r="2.5" fill="#c7cfd2"/>`).join("")}<path d="M${g.xr+4} ${g.belt+6}v8m0 14v8" stroke="#c7cfd2" stroke-width="3"/><circle cx="${g.xr-8}" cy="${g.belt+19}" r="5" fill="none" stroke="#e7ecee" stroke-width="2"/>`
+    };
+    return out+extras[c.extra];
+  }
+  function carThumb(c) { return `<svg viewBox="170 58 300 165" aria-hidden="true"><ellipse cx="318" cy="238" rx="128" ry="10" fill="#1d2b2a22"/>${carSvg(c)}</svg>`; }
+  const $ = id => document.getElementById(id);
+  const random = list => list[Math.floor(Math.random() * list.length)];
+  const copy = obj => JSON.parse(JSON.stringify(obj));
+  // Zapis: dwie mapy po 100 cyfr (0–4 = przegródka fiszki "wiersz×kolumna"), garaż ("1" = auto kupione) + kilka liczb.
+  const blank = () => ({mult:"0".repeat(100), div:"0".repeat(100), mode:"mult", stamps:0, step:0, unlocked:false, sound:true, coins:0, cars:"1"+"0".repeat(CARS.length-1), car:0});
+  function integer(value, min, max) { return Number.isInteger(value) && value >= min && value <= max; }
+  function validate(raw) {
+    const ok = raw && typeof raw === "object" && [raw.mult,raw.div].every(d => /^[0-4]{100}$/.test(d)) &&
+      ["mult","div"].includes(raw.mode) && integer(raw.stamps,0,99999) && integer(raw.step,0,4) &&
+      typeof raw.unlocked === "boolean" && typeof raw.sound === "boolean" && integer(raw.coins,0,9999999) &&
+      new RegExp(`^1[01]{${CARS.length-1}}$`).test(raw.cars) && integer(raw.car,0,CARS.length-1) && raw.cars[raw.car] === "1";
+    if (!ok) throw Error("To nie jest poprawny plik zapisu tej gry.");
+    const clean = blank();
+    for (const k of Object.keys(clean)) clean[k] = raw[k];
+    clean.unlocked ||= clean.mult === "4".repeat(100);
+    if (!clean.unlocked) clean.mode = "mult";
+    return clean;
+  }
+  let storageError = false, loadNotice = "", started = false, adventures = [];
+  function load() {
+    try {
+      const text = localStorage.getItem(KEY);
+      if (text) { const loaded = validate(JSON.parse(text)); started = true; return loaded; }
+    } catch (_) { loadNotice = "Nie udało się odczytać autozapisu. Możesz wczytać kopię z pliku."; }
+    return blank();
+  }
+  let state = load();
+  let current = null, options = [], answered = false, readyAt = 0, turn = 0;
+  let pools = {mult:[],div:[]}, recent = {mult:[],div:[]}, retries = [];
+  let animationTimer = 0, celebrationTimer = 0, toastTimer = 0, confirmAction = null;
+  let draft = null, editMode = "mult", brush = 4, history = [], stroke = null, passportPage = 0;
+
+  function saveText() { return JSON.stringify({...state, step:state.step % 5}); }
+  function save() {
+    try { localStorage.setItem(KEY,saveText()); storageError = false; }
+    catch (_) { storageError = true; }
+    $("save-status").textContent = storageError ? "Autozapis niedostępny — pobierz kopię w ustawieniach." : "Postęp zapisuje się automatycznie.";
+    $("save-status").classList.toggle("save-alert",storageError);
+  }
+  function toast(text) {
+    clearTimeout(toastTimer); $("toast").textContent = text; $("toast").hidden = false;
+    toastTimer = setTimeout(() => $("toast").hidden = true,3800);
+  }
+  function count(deck) { const result = [0,0,0,0,0]; for (const b of deck) result[Number(b)]++; return result; }
+  function setBox(target, mode, index, box) { target[mode] = target[mode].slice(0,index)+box+target[mode].slice(index+1); }
+  function card(index, mode) {
+    const a = Math.floor(index/10)+1, b = index%10+1;
+    return {index, a, b, answer:mode === "mult" ? a*b : b, prompt:mode === "mult" ? `${a} × ${b}` : `${a*b} ÷ ${a}`};
+  }
+  function preset(id) {
+    return Array.from({length:100},(_,i) => {
+      const {a,b} = card(i,"mult");
+      const has = nums => nums.includes(a) || nums.includes(b);
+      if (id === "review") return 4;
+      if (id === "advanced") return has([1,2,5,10]) ? 4 : has([3,4,9]) || a === b ? 3 : 2;
+      if (id === "intermediate") return has([1,10]) ? 4 : has([2,5]) ? 3 : has([3,4]) || a === b ? 2 : 0;
+      if (id === "beginner") return has([1,10]) ? 3 : has([2]) || a === b ? 2 : 0;
+      return 0;
+    }).join("");
+  }
+  function unlockIfReady() {
+    if (!state.unlocked && state.mult === "4".repeat(100)) {
+      state.unlocked = true;
+      toast("Cała tabliczka opanowana! Dzielenie jest już dostępne.");
+    }
+  }
+  function stageIndex() { return Math.max(0,state.stamps-(state.step === 5 ? 1 : 0)); }
+  function renderStats() {
+    const counts = count(state[state.mode]);
+    $("deck").innerHTML = BOXES.map((name,i) => `<div class="box" style="--box:var(--b${i})" aria-label="${name}: ${counts[i]} fiszek"><span class="box-dot"></span><span class="box-label">${SHORT_BOXES[i]}</span><span class="box-count">${counts[i]}</span></div>`).join("");
+    $("stamp-count").textContent = state.stamps;
+    $("coin-count").textContent = state.coins;
+    for (const mode of ["mult","div"]) {
+      $(`mode-${mode}`).classList.toggle("selected",state.mode === mode);
+      $(`mode-${mode}`).setAttribute("aria-pressed",String(state.mode === mode));
+    }
+    $("mode-div").textContent = state.unlocked ? "Dzielenie" : "Dzielenie · 🔒";
+    $("route-line").innerHTML = Array.from({length:5},(_,i) => `<span class="${i < state.step ? "passed" : ""}"></span>`).join("");
+    $("route-label").textContent = `${state.step} / 5 do pieczątki`;
+  }
+  function renderScene() {
+    const index = stageIndex(), terrain = TERRAINS[index%6];
+    $("terrain-name").textContent = terrain.name;
+    $("expedition-label").textContent = `Wyprawa ${String(Math.floor(index/6)+1).padStart(2,"0")} / ${terrain.sub}`;
+    $("stage-label").textContent = `Etap ${index%6+1} / 6`;
+    $("scene").dataset.terrain = index%6;
+    $("scene").className = "scene";
+    // Serwis na mecie usuwa wszystkie ślady przygód.
+    if (state.step < 5) for (const event of adventures) $("scene").classList.add(`has-${event}`);
+    renderCar();
+    $("scene-title").textContent = `${CARS[state.car].name} (${CARS[state.car].color}). ${terrain.name}. ${state.step} z 5 kroków do pieczątki.`;
+  }
+  function renderCar() {
+    const c = CARS[state.car], g = c.g;
+    $("car-body").innerHTML = carSvg(c);
+    $("scene").style.setProperty("--car-paint",c.paint);
+    $("fx-mirror").setAttribute("transform",`translate(${g.ws-350} ${g.belt-147})`);
+    $("fx-luggage").setAttribute("transform",`translate(${((lerp(g.ws,g.wt,1)+g.rt)/2-295).toFixed(1)} ${g.roof-(c.rack?12:3)-79})`);
+  }
+  function coinPop(amount) {
+    const pop = document.createElement("span");
+    pop.className = "coin-pop"; pop.textContent = `+${amount} monet`;
+    $("scene").append(pop); setTimeout(() => pop.remove(),1300);
+  }
+  function renderGarage() {
+    $("garage-coins").textContent = state.coins;
+    $("garage-grid").innerHTML = CARS.map((c,i) => {
+      const owned = state.cars[i] === "1", active = state.car === i, missing = c.price-state.coins;
+      const button = active ? `<button class="in-use" disabled>Jedziesz nim ✓</button>`
+        : owned ? `<button class="use" data-use="${i}">Wybierz</button>`
+        : `<button class="buy" data-buy="${i}" ${missing > 0 ? "disabled" : ""}>${missing > 0 ? `Brakuje ${missing} monet` : `Kup za ${c.price} monet`}</button>`;
+      return `<article class="car-card ${active ? "active" : ""} ${owned ? "" : "locked"}">${carThumb(c)}<h3>${c.name}</h3><p><span class="swatch" style="background:${c.paint}"></span>${c.color}${owned ? "" : ` · ${c.price} monet`}</p><div class="car-actions">${button}</div></article>`;
+    }).join("");
+  }
+  function resetSession() {
+    clearTimeout(animationTimer); clearTimeout(celebrationTimer);
+    current = null; answered = false; turn = 0; pools = {mult:[],div:[]}; recent = {mult:[],div:[]}; retries = [];
+  }
+  function indexes(deck, box) { return Array.from(deck, (b,i) => Number(b) === box ? i : -1).filter(i => i >= 0); }
+  function pickQuestion() {
+    const mode = state.mode, deck = state[mode];
+    pools[mode] = pools[mode].filter(i => Number(deck[i]) <= 1);
+    // Mała paczka; najpierw fiszki wymagające ćwiczeń, potem całkiem nowe.
+    for (const box of [1,0]) {
+      const available = indexes(deck,box).filter(i => !pools[mode].includes(i));
+      while (pools[mode].length < 5 && available.length) {
+        const pos = Math.floor(Math.random()*available.length);
+        pools[mode].push(available.splice(pos,1)[0]);
+      }
+    }
+    const due = retries.filter(r => r.mode === mode && r.due <= turn);
+    const known = indexes(deck,2), familiar = indexes(deck,3), learned = indexes(deck,4);
+    let candidates;
+    if (due.length) candidates = due.map(r => r.index);
+    else if (turn%9 === 8 && learned.length) candidates = learned;
+    else if (turn%4 === 3 && familiar.length) candidates = familiar;
+    else if (turn%3 === 2 && known.length) candidates = known;
+    else candidates = [pools[mode],known,familiar,learned].find(a => a.length);
+    const different = candidates.filter(i => !recent[mode].slice(-2).includes(i));
+    const chosen = random(different.length ? different : candidates);
+    recent[mode].push(chosen); recent[mode] = recent[mode].slice(-3);
+    retries = retries.filter(r => r.mode !== mode || r.index !== chosen);
+    return card(chosen,mode);
+  }
+  function choices(question) {
+    const {a,b,answer} = question, values = new Set();
+    const candidates = state.mode === "mult" ? [a*(b-1),a*(b+1),(a-1)*b,(a+1)*b,a+b,answer-10,answer+10,answer-2,answer+2] : [b-1,b+1,b-2,b+2,a];
+    const max = state.mode === "mult" ? 100 : 10;
+    for (const v of candidates) if (v > 0 && v <= max && v !== answer) values.add(v);
+    while (values.size < 3) { const v = 1+Math.floor(Math.random()*max); if (v !== answer) values.add(v); }
+    const shuffled = [...values];
+    for (let i = shuffled.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]]; }
+    const result = [answer,...shuffled.slice(0,3)];
+    for (let i = result.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [result[i],result[j]] = [result[j],result[i]]; }
+    return result;
+  }
+  function showQuestion() {
+    if (!started || state.step === 5) return;
+    clearTimeout(animationTimer);
+    renderScene(); answered = false; current = pickQuestion();
+    if (state[state.mode][current.index] === "0") setBox(state,state.mode,current.index,1);
+    const box = Number(state[state.mode][current.index]);
+    options = choices(current);
+    $("equation").className = "equation";
+    $("equation").textContent = `${current.prompt} = ?`;
+    $("card-level").textContent = BOXES[box]; $("card-level").style.background = `var(--b${box})`;
+    $("answers").innerHTML = options.map((value,i) => `<button class="answer" data-answer="${i}" aria-label="Odpowiedź ${value}"><span class="key" aria-hidden="true">${i+1}</span>${value}</button>`).join("");
+    $("feedback").textContent = "Wybierz wynik i ruszaj w trasę.";
+    $("next").hidden = true;
+    renderStats(); save();
+  }
+  // Dźwięki generowane lokalnie. AudioContext powstaje dopiero po działaniu gracza.
+  let audio = null;
+  function tone(frequency, start, duration, volume, type = "sine", endFrequency = frequency) {
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(frequency,start); osc.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
+    gain.gain.setValueAtTime(.001,start); gain.gain.exponentialRampToValueAtTime(volume,start+.02); gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+    osc.connect(gain); gain.connect(audio.destination); osc.start(start); osc.stop(start+duration+.02);
+  }
+  function sound(kind) {
+    if (!state.sound) return;
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const t = audio.currentTime+.02;
+      if (kind === "wrong") { tone(3200,t,.06,.015); tone(3000,t+.2,.06,.012); return; }
+      if (kind === "stamp") { [392,494,587,784].forEach((f,i) => tone(f,t+i*.1,.24,.065,"triangle")); tone(90,t,.15,.09,"sine",40); return; }
+      tone(65,t,.55,.04,"sawtooth",150);
+      [523,659,784].forEach((f,i) => tone(f,t+.07+i*.07,.17,.035,"triangle"));
+      if (kind === "heat" || kind === "water" || kind === "mud") {
+        const length = Math.floor(audio.sampleRate*.4), buffer = audio.createBuffer(1,length,audio.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random()*2-1)*(1-i/length);
+        const source = audio.createBufferSource(), gain = audio.createGain(), filter = audio.createBiquadFilter();
+        source.buffer = buffer; filter.type = "lowpass"; filter.frequency.value = kind === "heat" ? 2800 : 600;
+        gain.gain.value = .09; source.connect(filter); filter.connect(gain); gain.connect(audio.destination); source.start(t+.08);
+      }
+    } catch (_) { /* Brak Web Audio nie blokuje gry. */ }
+  }
+  function adventure() {
+    const terrain = TERRAINS[stageIndex()%6];
+    const available = terrain.events.filter(e => !adventures.includes(e));
+    const event = random(available.length ? available : ["jump"]);
+    adventures.push(event);
+    $("scene").classList.remove("feedback-wrong");
+    $("scene").classList.add("drive",`event-${event}`,`has-${event}`);
+    $("event-text").textContent = EVENTS[event];
+    sound(event);
+    clearTimeout(animationTimer);
+    animationTimer = setTimeout(() => $("scene").classList.remove("drive",`event-${event}`),1300);
+  }
+  function handleAnswer(index) {
+    if (!current || answered || !integer(index,0,3) || document.querySelector("dialog[open]")) return;
+    answered = true; turn++;
+    const correct = options[index] === current.answer;
+    const before = Number(state[state.mode][current.index]);
+    for (const [i,button] of [...$("answers").children].entries()) {
+      button.disabled = true;
+      button.classList.add(options[i] === current.answer ? "right" : i === index ? "incorrect" : "dimmed");
+    }
+    $("equation").textContent = `${current.prompt} = ${current.answer}`;
+    $("equation").className = `equation ${correct ? "correct" : "wrong"}`;
+    if (correct) {
+      const after = Math.min(4,before+1);
+      setBox(state,state.mode,current.index,after);
+      $("card-level").textContent = BOXES[after]; $("card-level").style.background = `var(--b${after})`;
+      const reward = state.mode === "div" ? 20 : 10;
+      state.coins += reward; coinPop(reward);
+      $("feedback").textContent = before === 4 ? `Pamiętasz! +${reward} monet.` : `Dobrze! +${reward} monet · fiszka → ${BOXES[after].toLowerCase()}.`;
+      adventure(); state.step++;
+      unlockIfReady();
+      if (state.step === 5) {
+        state.stamps++; state.coins += 25;
+        adventures = []; // Naprawa i pieczątka zapisują się razem, dokładnie raz.
+        celebrationTimer = setTimeout(() => { renderScene(); sound("stamp"); showStageClear(); },1150);
+      }
+    } else {
+      setBox(state,state.mode,current.index,1);
+      retries.push({mode:state.mode,index:current.index,due:turn+3});
+      $("card-level").textContent = BOXES[1]; $("card-level").style.background = "var(--b1)";
+      $("feedback").textContent = "Zapamiętaj wynik. Wrócimy do tej fiszki.";
+      $("event-text").textContent = random(["Cyk… cyk… Chwila przerwy na szlaku.","Postój. Pilot szuka buta w błocie.","Nic się nie dzieje. Odpoczywamy chwilkę."]);
+      $("scene").classList.add("feedback-wrong"); sound("wrong");
+    }
+    readyAt = performance.now()+(correct ? 850 : 400);
+    $("next").hidden = state.step === 5;
+    $("next").textContent = "Dalej →";
+    renderStats(); save();
+  }
+  function nextQuestion() {
+    if (!answered || state.step === 5 || performance.now() < readyAt || document.querySelector("dialog[open]")) return;
+    showQuestion();
+  }
+  function seal(terrain, caption = "RAJD TABLICZKI") {
+    return `<div class="seal"><small>${caption}</small><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#i-${terrain.icon}"/></svg><b>${terrain.seal}</b><small>4 × 4</small></div>`;
+  }
+  function showStageClear() {
+    if (state.step !== 5) return;
+    // Zakończenie etapu ma pierwszeństwo nad menu otwartym podczas animacji.
+    document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    const terrain = TERRAINS[(state.stamps-1)%6];
+    $("earned-stamp").innerHTML = seal(terrain);
+    $("clear-title").textContent = state.stamps%6 === 0 ? "Cała wyprawa za Tobą!" : "Jest pieczątka!";
+    $("clear-description").textContent = state.stamps%6 === 0 ? "Sześć szlaków, sześć pieczątek. Kolejny paszport już czeka na nowe przygody!" : `${terrain.name} pokonany. Jeszcze jeden ślad przygody w Twoim paszporcie!`;
+    $("continue-stage").textContent = state.stamps%6 === 0 ? "Na nową wyprawę →" : "Na następny szlak →";
+    if (!$("stage-clear").open) $("stage-clear").showModal();
+  }
+  function confirmChange(title, description, action) {
+    $("confirm-title").textContent = title; $("confirm-description").textContent = description;
+    confirmAction = action; $("confirm-dialog").showModal();
+  }
+  function renderPassport() {
+    $("passport-summary").textContent = `Zebrane pieczątki: ${state.stamps}. Ukończone wyprawy: ${Math.floor(state.stamps/6)}. Każda pieczątka to pięć dobrych odpowiedzi.`;
+    $("passport-page").textContent = `Wyprawa ${passportPage+1}`;
+    $("passport-prev").disabled = passportPage === 0;
+    $("passport-next").disabled = passportPage >= Math.floor(state.stamps/6);
+    $("stamp-grid").innerHTML = TERRAINS.map((t,i) => {
+      const earned = passportPage*6+i < state.stamps;
+      return `<div class="stamp ${earned ? "earned" : ""}" aria-label="${t.name}: ${earned ? "pieczątka zdobyta" : "do zdobycia"}">${seal(t,earned ? "ZDOBYTE!" : "PRZYGODA CZEKA")}<p>${earned ? "Szlak pokonany" : "Jeszcze przed nami"}</p></div>`;
+    }).join("");
+  }
+  function renderSettings() {
+    $("sound-setting").checked = state.sound;
+    $("division-description").textContent = state.unlocked ? "Dzielenie jest odblokowane. Wybierz je nad fiszką, kiedy masz ochotę." : `Odblokuje się, gdy wszystkie 100 fiszek mnożenia trafi do „Nauczonych”. Teraz: ${count(state.mult)[4]} / 100. Możesz też odblokować je wcześniej.`;
+    $("unlock-division").hidden = state.unlocked;
+  }
+  function openEditor() {
+    draft = {mult:state.mult,div:state.div};
+    editMode = state.mode; brush = 4; history = []; stroke = null;
+    $("mirror-edit").checked = false; $("selected-equation").textContent = "Wybierz fiszkę na mapie";
+    $("presets-details").open = false; renderEditor(); $("progress-dialog").showModal();
+  }
+  function renderBrushes() {
+    const counts = count(draft[editMode]);
+    $("brushes").innerHTML = BOXES.map((name,i) => `<button class="brush" data-brush="${i}" style="--box:var(--b${i})" aria-pressed="${brush === i}" aria-label="Pędzel ${name}, ${counts[i]} fiszek"><b>${counts[i]}</b>${SHORT_BOXES[i]}</button>`).join("");
+    $("undo-edit").disabled = history.length === 0;
+  }
+  function renderEditor() {
+    renderBrushes();
+    for (const mode of ["mult","div"]) {
+      $(`edit-${mode}`).classList.toggle("selected",mode === editMode);
+      $(`edit-${mode}`).setAttribute("aria-pressed",String(mode === editMode));
+    }
+    $("edit-div").disabled = !state.unlocked;
+    $("edit-div").textContent = state.unlocked ? "Dzielenie" : "Dzielenie · 🔒";
+    $("mirror-edit").closest("label").hidden = editMode === "div";
+    $("presets-details").hidden = editMode === "div";
+    $("grid-hint").textContent = editMode === "mult" ? "Wiersz × kolumna" : "Wiersz: dzielnik · kolumna: wynik";
+    let html = `<span class="axis">${editMode === "mult" ? "×" : "÷"}</span>`;
+    for (let b = 1; b <= 10; b++) html += `<span class="axis">${b}</span>`;
+    for (let a = 1; a <= 10; a++) {
+      html += `<span class="axis">${a}</span>`;
+      for (let b = 1; b <= 10; b++) {
+        const i = (a-1)*10+b-1, c = card(i,editMode), box = draft[editMode][i];
+        html += `<button class="cell" data-cell="${i}" style="background:var(--b${box})" aria-label="${c.prompt} = ${c.answer}, ${BOXES[box]}" title="${c.prompt} = ${c.answer} · ${BOXES[box]}">${a*b}</button>`;
+      }
+    }
+    $("matrix").innerHTML = html;
+  }
+  function rememberEdit() { history.push(copy(draft)); if (history.length > 100) history.shift(); }
+  function paint(index) {
+    const targets = [index];
+    if (editMode === "mult" && $("mirror-edit").checked) targets.push((index%10)*10+Math.floor(index/10));
+    const c = card(index,editMode);
+    $("selected-equation").textContent = `${c.prompt} = ${c.answer} · ${BOXES[brush]}`;
+    $("matrix").querySelector(".selected-cell")?.classList.remove("selected-cell");
+    for (const i of new Set(targets)) {
+      if (Number(draft[editMode][i]) !== brush) {
+        if (stroke && !stroke.changed) { rememberEdit(); stroke.changed = true; }
+        setBox(draft,editMode,i,brush);
+      }
+      const cell = $("matrix").querySelector(`[data-cell="${i}"]`), fact = card(i,editMode);
+      cell.style.background = `var(--b${brush})`; cell.title = `${fact.prompt} = ${fact.answer} · ${BOXES[brush]}`;
+      cell.setAttribute("aria-label",`${fact.prompt} = ${fact.answer}, ${BOXES[brush]}`);
+      cell.classList.add("selected-cell");
+    }
+    renderBrushes();
+  }
+  function updatePresetDescription(selectId, targetId) {
+    $(targetId).textContent = PRESETS.find(p => p.id === $(selectId).value).desc;
+  }
+  function closeMenus() { document.querySelectorAll("dialog[open]").forEach(d => d.close()); }
+  function bootGame() {
+    resetSession(); renderScene(); renderStats(); renderSettings();
+    $("event-text").textContent = state.step ? "Wracamy na szlak. Pieczątka coraz bliżej!" : state.stamps ? "Silnik gotowy. Kolejna pieczątka czeka!" : "Silnik gotowy. Pierwsza pieczątka czeka!";
+    if (started) {
+      if (state.step === 5) {
+        $("answers").innerHTML = ""; $("next").hidden = true;
+        $("equation").textContent = "Etap ukończony!";
+        showStageClear();
+      } else showQuestion();
+    } else {
+      $("answers").innerHTML = ""; $("next").hidden = true;
+      $("welcome").showModal();
+    }
+    save();
+  }
+  $("answers").addEventListener("click",e => {
+    const button = e.target.closest("[data-answer]");
+    if (button) { e.stopPropagation(); handleAnswer(Number(button.dataset.answer)); }
+  });
+  $("next").addEventListener("click",nextQuestion);
+  document.querySelector(".play").addEventListener("click",e => {
+    if ($("next").hidden || e.target.closest(".mode-switch")) return;
+    // Nieaktywne kafelki przepuszczają kliknięcie do pola gry.
+    nextQuestion();
+  });
+  for (const mode of ["mult","div"]) $(`mode-${mode}`).addEventListener("click",() => {
+    if (state.step === 5 || mode === state.mode) return;
+    if (mode === "div" && !state.unlocked) { toast("Dzielenie czeka na opanowanie mnożenia. Możesz odblokować je w ustawieniach."); return; }
+    state.mode = mode; showQuestion();
+  });
+  $("continue-stage").addEventListener("click",() => {
+    if (state.step !== 5) return;
+    $("stage-clear").close(); state.step = 0; adventures = [];
+    $("event-text").textContent = "Auto po serwisie. Przed nami nowa przygoda!";
+    showQuestion();
+  });
+  $("stage-clear").addEventListener("cancel",e => e.preventDefault());
+  $("welcome").addEventListener("cancel",e => e.preventDefault());
+  $("start-game").addEventListener("click",() => {
+    state.mult = preset($("start-preset").value); started = true; adventures = [];
+    unlockIfReady(); $("welcome").close(); bootGame();
+  });
+  for (const [selectId,targetId] of [["start-preset","start-description"],["edit-preset","edit-description"]]) {
+    $(selectId).innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    $(selectId).addEventListener("change",() => updatePresetDescription(selectId,targetId));
+    updatePresetDescription(selectId,targetId);
+  }
+  $("open-progress").addEventListener("click",() => { if (state.step < 5) openEditor(); });
+  $("open-passport").addEventListener("click",() => {
+    if (state.step === 5) return;
+    passportPage = Math.floor(Math.max(0,state.stamps-1)/6);
+    renderPassport(); $("passport-dialog").showModal();
+  });
+  $("open-garage").addEventListener("click",() => {
+    if (state.step === 5) return;
+    renderGarage(); $("garage-dialog").showModal();
+  });
+  $("garage-grid").addEventListener("click",e => {
+    const buy = e.target.closest("[data-buy]"), use = e.target.closest("[data-use]");
+    if (buy) {
+      const i = Number(buy.dataset.buy), c = CARS[i];
+      if (state.cars[i] === "1" || state.coins < c.price) return;
+      state.coins -= c.price; state.cars = state.cars.slice(0,i)+"1"+state.cars.slice(i+1); state.car = i;
+      toast(`Nowa terenówka w garażu: ${c.name}!`);
+    } else if (use) state.car = Number(use.dataset.use);
+    else return;
+    save(); renderStats(); renderScene(); renderGarage();
+  });
+  $("passport-prev").addEventListener("click",() => { passportPage = Math.max(0,passportPage-1); renderPassport(); });
+  $("passport-next").addEventListener("click",() => { passportPage = Math.min(Math.floor(state.stamps/6),passportPage+1); renderPassport(); });
+  $("open-settings").addEventListener("click",() => {
+    if (state.step === 5) return;
+    renderSettings(); $("import-message").hidden = true; $("settings-dialog").showModal();
+  });
+  document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click",() => $(button.dataset.close).close()));
+  for (const mode of ["mult","div"]) $(`edit-${mode}`).addEventListener("click",() => {
+    if (mode === "div" && !state.unlocked) return;
+    editMode = mode; $("selected-equation").textContent = "Wybierz fiszkę na mapie"; renderEditor();
+  });
+  $("brushes").addEventListener("click",e => {
+    const button = e.target.closest("[data-brush]");
+    if (button) { brush = Number(button.dataset.brush); renderBrushes(); }
+  });
+  $("matrix").addEventListener("pointerdown",e => {
+    const cell = e.target.closest("[data-cell]");
+    if (!cell || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault(); cell.focus({preventScroll:true});
+    stroke = {changed:false,pointerId:e.pointerId}; $("matrix").setPointerCapture(e.pointerId);
+    paint(Number(cell.dataset.cell));
+  });
+  $("matrix").addEventListener("pointermove",e => {
+    if (!stroke || e.pointerId !== stroke.pointerId) return;
+    const cell = document.elementFromPoint(e.clientX,e.clientY)?.closest("#matrix [data-cell]");
+    if (cell) paint(Number(cell.dataset.cell));
+  });
+  function endStroke() { stroke = null; }
+  $("matrix").addEventListener("pointerup",endStroke);
+  $("matrix").addEventListener("pointercancel",endStroke);
+  $("matrix").addEventListener("lostpointercapture",endStroke);
+  $("matrix").addEventListener("click",e => {
+    // Klik syntetyczny z klawiatury/czytnika. Wskaźnik jest obsługiwany powyżej.
+    if (e.detail !== 0) return;
+    const cell = e.target.closest("[data-cell]");
+    if (cell) { stroke = {changed:false}; paint(Number(cell.dataset.cell)); stroke = null; }
+  });
+  $("undo-edit").addEventListener("click",() => {
+    if (history.length) { draft = history.pop(); renderEditor(); $("selected-equation").textContent = "Cofnięto ostatni ruch."; }
+  });
+  $("preview-preset").addEventListener("click",() => {
+    rememberEdit(); draft.mult = preset($("edit-preset").value); editMode = "mult"; renderEditor();
+    $("selected-equation").textContent = "Podgląd poziomu — jeszcze niezapisany";
+  });
+  $("apply-edit").addEventListener("click",() => {
+    state.mult = draft.mult; state.div = draft.div;
+    unlockIfReady(); $("progress-dialog").close();
+    resetSession(); showQuestion(); toast("Mapa zapisana. Jedziemy dalej!");
+  });
+  $("sound-setting").addEventListener("change",e => { state.sound = e.target.checked; save(); });
+  $("unlock-division").addEventListener("click",() => {
+    confirmChange("Odblokować dzielenie?","Mnożenie i jego postęp zostają. Dzielenie zacznie się z osobną talią 100 nowych fiszek.",() => {
+      state.unlocked = true; save(); renderStats(); renderSettings(); toast("Dzielenie odblokowane.");
+    });
+  });
+  $("reset-game").addEventListener("click",() => {
+    confirmChange("Zacząć od nowa?","To wyzeruje obie mapy, etapy i pieczątki. Jeśli chcesz zachować obecną wyprawę, anuluj i najpierw pobierz zapis.",() => {
+      closeMenus(); state = blank(); started = false; adventures = []; $("start-preset").value = "zero"; updatePresetDescription("start-preset","start-description");
+      $("event-text").textContent = "Silnik gotowy. Pierwsza pieczątka czeka!"; bootGame();
+    });
+  });
+  $("confirm-cancel").addEventListener("click",() => { confirmAction = null; $("confirm-dialog").close(); });
+  $("confirm-dialog").addEventListener("cancel",() => { confirmAction = null; });
+  $("confirm-yes").addEventListener("click",() => { const action = confirmAction; confirmAction = null; $("confirm-dialog").close(); action?.(); });
+  $("export-save").addEventListener("click",() => {
+    const blob = new Blob([saveText()],{type:"application/json"});
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = `rajd-tabliczki-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+    $("import-message").textContent = "Plik zapisu jest gotowy do pobrania. Zachowaj go lub prześlij na drugi telefon."; $("import-message").hidden = false;
+  });
+  for (const id of ["import-save","welcome-import"]) $(id).addEventListener("click",() => { $("import-file").value = ""; $("import-file").click(); });
+  $("import-file").addEventListener("change",async e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try {
+      if (file.size > 1000000) throw Error("Ten plik jest za duży na zapis gry.");
+      const incoming = validate(JSON.parse(await file.text()));
+      const accept = () => {
+        state = incoming; started = true; adventures = []; closeMenus(); bootGame();
+        toast("Wczytano zapis. Witaj z powrotem na szlaku!");
+      };
+      if (started) confirmChange("Wczytać tę wyprawę?",`Zapis zawiera ${incoming.stamps} pieczątek, ${incoming.coins} monet i ${count(incoming.mult)[4]} nauczonych fiszek mnożenia. Zastąpi obecny postęp.`,accept);
+      else accept();
+    } catch (error) {
+      const message = error instanceof SyntaxError ? "Plik nie zawiera poprawnego zapisu JSON." : error.message;
+      if ($("settings-dialog").open) { $("import-message").textContent = `Nie wczytano pliku: ${message} Obecny postęp pozostał bez zmian.`; $("import-message").hidden = false; }
+      else { $("start-description").textContent = `Nie wczytano pliku: ${message}`; }
+    }
+  });
+  window.addEventListener("keydown",e => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector("dialog[open]")) return;
+    if (!answered && ["1","2","3","4"].includes(e.key)) { e.preventDefault(); handleAnswer(Number(e.key)-1); }
+    else if (answered && (e.key === "Enter" || e.key === " ") && (!document.activeElement.matches("button") || document.activeElement === $("next") || document.activeElement.closest("#answers"))) { e.preventDefault(); nextQuestion(); }
+  });
+  document.addEventListener("visibilitychange",() => {
+    if (document.hidden && audio?.state === "running") audio.suspend().catch(() => {});
+  });
+  bootGame();
+  if (loadNotice) toast(loadNotice);
+})();
+</script>
+</body>
+</html>
