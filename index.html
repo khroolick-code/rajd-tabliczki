@@ -169,6 +169,18 @@
   .swatch { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:-1px; margin-right:4px; border:1px solid #0002 }
   dialog { border:1px solid #fff; border-radius:24px; color:var(--ink); background:var(--paper); padding:24px; width:min(640px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; box-shadow:0 30px 100px #102b3540 }
   dialog::backdrop { background:#102d29a6; backdrop-filter:blur(5px) }
+  #start-dialog { max-width:440px; text-align:center; background:#183b35; color:var(--paper); border-color:#527567; padding:24px }
+  #start-dialog::backdrop { background:#102d29e6 }
+  #start-dialog .eyebrow { color:#c4d6c2 }
+  #start-dialog h2 { font-size:27px; font-weight:900; letter-spacing:-.6px; margin:4px 0 8px }
+  #start-dialog .intro { color:#d1dfcf; margin:0 }
+  .countdown-clock { --sweep:0deg; width:clamp(120px,36dvh,220px); aspect-ratio:1; margin:18px auto; border-radius:50%; position:relative; display:grid; place-items:center; background:conic-gradient(#f4ac3566 var(--sweep),#ffffff09 0); border:2px solid #f4ac35; box-shadow:0 0 0 6px #ffffff09; overflow:hidden }
+  .countdown-clock::before { content:""; position:absolute; inset:9px; border:1px solid #ffffff45; border-radius:50% }
+  .countdown-clock::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent calc(50% - .5px),#ffffff20 50%,transparent calc(50% + .5px)),linear-gradient(transparent calc(50% - .5px),#ffffff20 50%,transparent calc(50% + .5px)) }
+  .countdown-number { position:relative; z-index:1; font-size:clamp(64px,20dvh,120px); line-height:1; font-weight:900; font-variant-numeric:tabular-nums; text-shadow:0 3px 0 #102d29 }
+  .countdown-clock.go { background:#f4ac35; color:#183b35 }
+  .countdown-clock.go .countdown-number { font-size:clamp(28px,8dvh,46px); text-shadow:none }
+  @media(max-height:450px) { #start-dialog { padding:14px 20px } #start-dialog h2 { font-size:21px } .countdown-clock { margin:10px auto } }
   .dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px }
   .dialog-head h2 { font-size:23px; font-weight:900; letter-spacing:-.6px }
   .close { width:44px; height:44px; flex-shrink:0; border:1px solid var(--line); border-radius:50%; background:transparent; font-size:25px }
@@ -317,7 +329,7 @@
     .grid-caption { font-size:10px } .grid-caption strong { font-size:12px }
     .stamp-grid { gap:14px 8px } .seal b { font-size:10px } .seal small { font-size:6px; letter-spacing:.5px }
   }
-  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } .countdown-clock:not(.go) { background:#ffffff09 } }
 </style>
 </head>
 <body>
@@ -417,7 +429,7 @@
         </div>
         <span class="card-level" id="card-level">Do nauki</span>
       </div>
-      <div class="question"><p class="eyebrow">Twój ruch, kierowco</p><div class="equation" id="equation" aria-live="polite">7 × 8 = ?</div></div>
+      <div class="question"><p class="eyebrow">Twój ruch, kierowco</p><div class="equation" id="equation" aria-live="polite" tabindex="-1">7 × 8 = ?</div></div>
       <div class="timer" id="timer" role="progressbar" aria-label="Czas na odpowiedź: 3 sekundy" aria-valuemin="0" aria-valuemax="3"><span id="timer-fill"></span></div>
       <div class="answers" id="answers" aria-label="Wybierz poprawny wynik"></div>
       <div class="feedback-row">
@@ -496,6 +508,13 @@
   <p class="service" style="background:#fff3c4">Premia za pieczątkę: <b>+25 monet</b> do garażu!</p>
   <p class="service">Serwis gotowy: umyta szyba, chłodny silnik, lusterko na miejscu. Terenówka znów jak nowa!</p>
   <button class="primary" id="continue-stage">Na następny szlak →</button>
+</dialog>
+
+<dialog id="start-dialog" aria-labelledby="start-title" aria-describedby="countdown-description">
+  <p class="eyebrow" id="start-stage"></p>
+  <h2 id="start-title" tabindex="-1" autofocus>Zaraz ruszamy!</h2>
+  <div class="countdown-clock" id="start-clock"><span class="countdown-number" id="start-number" role="status" aria-live="assertive" aria-atomic="true">3</span></div>
+  <p class="intro" id="countdown-description">Przygotuj się! Działanie pojawi się po odliczaniu.</p>
 </dialog>
 
 <dialog id="break-dialog" aria-labelledby="break-title">
@@ -787,7 +806,7 @@
     }).join("");
   }
   function resetSession() {
-    clearTimeout(animationTimer); clearTimeout(celebrationTimer); stopTimer();
+    clearTimeout(animationTimer); clearTimeout(celebrationTimer); stopTimer(); stopCountdown();
     current = null; answered = false; turn = 0; pools = {mult:[],div:[]}; recent = {mult:[],div:[]}; retries = [];
   }
   function indexes(deck, box) { return Array.from(deck, (b,i) => Number(b) === box ? i : -1).filter(i => i >= 0); }
@@ -854,6 +873,48 @@
     renderTimer();
     if (timeLeft <= 0) { stopTimer(); handleAnswer(null); }
   }
+  // Najpierw 3, 2, 1, START — dopiero potem losujemy fiszkę i uruchamiamy jej zegar.
+  let countdownId = 0, countdownStep = 3, countdownLeft = 1000, countdownLast = 0, countdownSound = false;
+  function stopCountdown() { clearInterval(countdownId); countdownId = 0; }
+  function renderCountdown() {
+    $("start-number").textContent = countdownStep ? String(countdownStep) : "START!";
+    $("start-clock").classList.toggle("go",countdownStep === 0);
+    $("start-clock").style.setProperty("--sweep","0deg");
+    if (countdownSound && !document.hidden) sound(countdownStep === 3 ? "start" : countdownStep ? "countdown" : "go");
+  }
+  function restartCountdown() {
+    countdownStep = 3; countdownLeft = 1000;
+    renderCountdown(); countdownLast = performance.now();
+  }
+  function startCountdown(playSound = true) {
+    if (!started || state.step === 5 || $("start-dialog").open) return;
+    stopTimer();
+    if (breakDue()) { showBreak(); return; }
+    stopCountdown(); stopEngine(); clearTimeout(animationTimer);
+    current = null; options = []; answered = false;
+    $("answers").replaceChildren(); $("next").hidden = true; $("timer").hidden = true;
+    $("equation").className = "equation"; $("equation").textContent = "Za chwilę start…";
+    $("card-level").textContent = "Gotowość"; $("card-level").style.background = "var(--b0)";
+    $("feedback").textContent = "Przygotuj się na kolejne działanie.";
+    renderScene(); renderStats(); save();
+    $("start-stage").textContent = `Etap ${stageIndex()%6+1} · ${TERRAINS[stageIndex()%6].name}`;
+    countdownSound = playSound;
+    $("start-dialog").showModal(); restartCountdown();
+    countdownId = setInterval(() => {
+      const now = performance.now(), dt = now-countdownLast; countdownLast = now;
+      if (document.hidden || dt > 1500) return;
+      countdownLeft -= dt;
+      $("start-clock").style.setProperty("--sweep",`${Math.min(1,1-countdownLeft/(countdownStep ? 1000 : 600))*360}deg`);
+      if (countdownLeft > 0) return;
+      if (countdownStep > 0) {
+        countdownStep--; countdownLeft = countdownStep ? 1000 : 600; renderCountdown();
+        countdownLast = performance.now();
+      } else {
+        stopCountdown(); stopEngine(); $("start-dialog").close();
+        playLast = performance.now(); showQuestion(); $("equation").focus({preventScroll:true});
+      }
+    },50);
+  }
   // Po 15 minutach gry: plansza ze statystykami i obowiązkowa minuta przerwy (przetrwa odświeżenie strony).
   const PLAY_LIMIT = 15*60*1000, BREAK_TIME = 60*1000;
   let playLast = performance.now(), playSaved = 0, breakTimer = 0;
@@ -888,7 +949,7 @@
   function finishBreak() {
     if (state.pause > Date.now()) return;
     clearInterval(breakTimer); state.pause = 0; state.session = freshSession(); save();
-    $("break-dialog").close(); showQuestion();
+    $("break-dialog").close(); startCountdown();
   }
   function showQuestion() {
     if (!started || state.step === 5) return;
@@ -1012,6 +1073,9 @@
     try {
       ensureAudio();
       const t = audio.currentTime+.02;
+      if (kind === "start") { if (state.engine) engine(CARS[state.car].id); else tone(440,t,.1,.035,"triangle"); return; }
+      if (kind === "countdown") { tone(440,t,.1,.035,"triangle"); return; }
+      if (kind === "go") { stopEngine(); tone(880,t,.22,.045,"triangle"); return; }
       if (kind === "wrong") { tone(3200,t,.06,.015); tone(3000,t+.2,.06,.012); return; }
       if (kind === "stamp") { stopEngine(); [392,494,587,784].forEach((f,i) => tone(f,t+i*.1,.24,.065,"triangle")); tone(90,t,.15,.09,"sine",40); return; }
       if (state.engine) {
@@ -1183,7 +1247,7 @@
     $(targetId).textContent = PRESETS.find(p => p.id === $(selectId).value).desc;
   }
   function closeMenus() { document.querySelectorAll("dialog[open]").forEach(d => d.close()); }
-  function bootGame() {
+  function bootGame(playStartSound = false) {
     resetSession(); renderScene(); renderStats(); renderSettings();
     $("event-text").textContent = state.step ? "Wracamy na szlak. Pieczątka coraz bliżej!" : state.stamps ? "Silnik gotowy. Kolejna pieczątka czeka!" : "Silnik gotowy. Pierwsza pieczątka czeka!";
     if (started) {
@@ -1191,7 +1255,7 @@
         $("answers").innerHTML = ""; $("next").hidden = true;
         $("equation").textContent = "Etap ukończony!";
         showStageClear();
-      } else showQuestion();
+      } else startCountdown(playStartSound);
     } else {
       $("answers").innerHTML = ""; $("next").hidden = true;
       $("welcome").showModal();
@@ -1217,13 +1281,15 @@
     if (state.step !== 5) return;
     $("stage-clear").close(); state.step = 0; adventures = []; placeCar(true);
     $("event-text").textContent = "Auto po serwisie. Przed nami nowa przygoda!";
-    showQuestion();
+    startCountdown();
   });
   $("stage-clear").addEventListener("cancel",e => e.preventDefault());
+  $("start-dialog").addEventListener("cancel",e => e.preventDefault());
+  $("start-dialog").addEventListener("close",stopCountdown);
   $("welcome").addEventListener("cancel",e => e.preventDefault());
   $("start-game").addEventListener("click",() => {
     state.mult = preset($("start-preset").value); started = true; adventures = [];
-    unlockIfReady(); $("welcome").close(); bootGame();
+    unlockIfReady(); $("welcome").close(); bootGame(true);
   });
   for (const [selectId,targetId] of [["start-preset","start-description"],["edit-preset","edit-description"]]) {
     $(selectId).innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
@@ -1350,7 +1416,7 @@
       if (file.size > 1000000) throw Error("Ten plik jest za duży na zapis gry.");
       const incoming = validate(JSON.parse(await file.text()));
       const accept = () => {
-        state = incoming; started = true; adventures = []; closeMenus(); bootGame();
+        state = incoming; started = true; adventures = []; closeMenus(); bootGame(true);
         toast("Wczytano zapis. Witaj z powrotem na szlaku!");
       };
       if (started) confirmChange("Wczytać tę wyprawę?",`Zapis zawiera ${incoming.stamps} pieczątek, ${incoming.coins} monet i ${count(incoming.mult)[4]} nauczonych fiszek mnożenia. Zastąpi obecny postęp.`,accept);
@@ -1368,6 +1434,7 @@
   });
   document.addEventListener("visibilitychange",() => {
     if (document.hidden && audio?.state === "running") { stopEngine(); audio.suspend().catch(() => {}); }
+    if (!document.hidden && $("start-dialog").open) restartCountdown();
   });
   bootGame(); placeCar(true);
   if (loadNotice) toast(loadNotice);
