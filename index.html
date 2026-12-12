@@ -141,7 +141,8 @@
   .car-card svg { width:100%; height:auto; aspect-ratio:300/165; background:linear-gradient(#e7efe2 0 70%,#d3c3a3 70%); border-radius:10px }
   .car-card h3 { font-size:14px; line-height:1.2 }
   .car-card p { font-size:11px; color:var(--muted) }
-  .car-card .car-actions { margin-top:auto }
+  .car-card .car-actions { margin-top:auto; display:flex; gap:6px }
+  .car-card .listen { width:44px; flex-shrink:0; background:#e8eddf; color:var(--ink); font-size:14px }
   .car-card button { width:100%; min-height:40px; border-radius:10px; font-weight:800; font-size:12px }
   .car-card .buy { background:var(--orange); color:var(--ink) }
   .car-card .buy:disabled { background:#eef0ea; color:#7f8a82 }
@@ -447,7 +448,7 @@
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <div class="dialog-head"><div><p class="eyebrow">Baza wyprawy</p><h2 id="settings-title">Ustawienia i zapis</h2></div><button class="close" data-close="settings-dialog" aria-label="Zamknij ustawienia">×</button></div>
-  <div class="settings-section"><h3>Dźwięki przygody</h3><label class="check"><input type="checkbox" id="sound-setting">Silnik, chlupnięcia i pieczątki</label></div>
+  <div class="settings-section"><h3>Dźwięki przygody</h3><label class="check"><input type="checkbox" id="sound-setting">Silniki terenówek, chlupnięcia i pieczątki</label></div>
   <div class="settings-section"><h3>Twój zapis</h3><p>Gra pamięta postęp w tej przeglądarce. Pobierz plik, żeby zachować kopię lub przenieść grę na inny telefon.</p><div class="settings-buttons"><button class="primary" id="export-save">Pobierz zapis</button><button class="soft-btn" id="import-save">Wczytaj zapis</button></div><p id="import-message" class="notice" hidden role="status"></p></div>
   <div class="settings-section"><h3>Dzielenie</h3><p id="division-description"></p><button class="soft-btn" id="unlock-division">Odblokuj wcześniej</button></div>
   <div class="settings-section"><h3>Jak działa nauka?</h3><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
@@ -679,7 +680,7 @@
       const button = active ? `<button class="in-use" disabled>Jedziesz nim ✓</button>`
         : owned ? `<button class="use" data-use="${i}">Wybierz</button>`
         : `<button class="buy" data-buy="${i}" ${missing > 0 ? "disabled" : ""}>${missing > 0 ? `Brakuje ${missing} monet` : `Kup za ${c.price} monet`}</button>`;
-      return `<article class="car-card ${active ? "active" : ""} ${owned ? "" : "locked"}">${carThumb(c)}<h3>${c.name}</h3><p><span class="swatch" style="background:${c.paint}"></span>${c.color}${owned ? "" : ` · ${c.price} monet`}</p><div class="car-actions">${button}</div></article>`;
+      return `<article class="car-card ${active ? "active" : ""} ${owned ? "" : "locked"}">${carThumb(c)}<h3>${c.name}</h3><p><span class="swatch" style="background:${c.paint}"></span>${c.color} · ${ENGINES[c.id].label}${owned ? "" : ` · ${c.price} monet`}</p><div class="car-actions">${button}<button class="listen" data-listen="${i}" aria-label="Posłuchaj silnika: ${c.name}" title="Posłuchaj silnika">▶</button></div></article>`;
     }).join("");
   }
   function resetSession() {
@@ -740,7 +741,100 @@
     renderStats(); save();
   }
   // Dźwięki generowane lokalnie. AudioContext powstaje dopiero po działaniu gracza.
-  let audio = null;
+  // Silniki syntetyzowane na żywo: każdy model ma własne cylindry, obroty i barwę,
+  // a każdy przejazd losuje wzór obrotów, tempo i wysokość, żeby dźwięk się nie nudził.
+  const ENGINES = {
+    jimny:   {label:"1.5 benzyna R4", cyl:4, idle:850, max:5600, cut:[1100,4300], drive:2, rough:.14, noise:.05, clatter:0, whine:0, bright:.9},
+    xj:      {label:"4.0 R6", cyl:6, idle:650, max:4300, cut:[650,2700], drive:2.6, rough:.1, noise:.06, clatter:0, whine:0, bright:.78},
+    defender:{label:"2.5 diesel", cyl:4, idle:720, max:3700, cut:[560,2000], drive:3, rough:.26, noise:.04, clatter:.2, whine:.02, bright:.8},
+    rubicon: {label:"3.6 V6", cyl:6, idle:700, max:5400, cut:[750,3300], drive:2.4, rough:.16, noise:.06, clatter:0, whine:0, bright:.8},
+    bronco:  {label:"2.7 V6 biturbo", cyl:6, idle:720, max:5200, cut:[700,3000], drive:2.8, rough:.18, noise:.07, clatter:0, whine:.06, bright:.78},
+    fj40:    {label:"4.2 R6 gaźnik", cyl:6, idle:580, max:3800, cut:[440,1800], drive:3.4, rough:.34, noise:.07, clatter:0, whine:0, bright:.7},
+    gclass:  {label:"4.0 V8 biturbo", cyl:8, idle:640, max:5800, cut:[480,2600], drive:3.8, rough:.42, noise:.07, clatter:0, whine:.03, bright:.72}
+  };
+  // [czas s, obroty 0–1, gaz 0–1]
+  const PATTERNS = {
+    wrumwrum:[[0,0,.2],[.08,0,.2],[.28,.55,1],[.42,.2,.2],[.62,.75,1],[.78,.3,.3],[1.35,.7,.9],[1.75,.25,.2]],
+    tyrku:[[0,0,.15],[.55,.03,.2],[.7,.1,.6],[1.3,.6,.9],[1.75,.3,.2]],
+    shift:[[0,.05,.4],[.55,.72,1],[.66,.38,.3],[1.25,.75,1],[1.4,.45,.3],[1.8,.25,.2]],
+    launch:[[0,0,.2],[.12,.45,1],[.26,.08,.2],[.42,.05,.3],[1.15,.92,1],[1.65,.35,.2]],
+    climb:[[0,.1,.5],[.4,.45,.9],[.7,.35,.8],[1.1,.6,1],[1.4,.5,.9],[1.85,.25,.2]]
+  };
+  let audio = null, runningEngine = null, lastPattern = "", noiseBuffer = null;
+  const waves = {};
+  function ensureAudio() {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    return audio;
+  }
+  function engineWave(id) {
+    if (waves[id]) return waves[id];
+    const e = ENGINES[id], n = 40, real = new Float32Array(n), imag = new Float32Array(n);
+    const seed = [...id].reduce((a,ch) => a+ch.charCodeAt(0),0);
+    for (let h = 1; h < n; h++) imag[h] = Math.pow(e.bright,h)*(1+.45*Math.sin(h*seed))/Math.sqrt(h);
+    return waves[id] = audio.createPeriodicWave(real,imag);
+  }
+  function shaperCurve(points, fn) { const c = new Float32Array(points); for (let i = 0; i < points; i++) c[i] = fn(i/(points-1)*2-1); return c; }
+  function stopEngine() {
+    if (!runningEngine) return;
+    const now = audio.currentTime, {out,sources} = runningEngine;
+    out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value,now); out.gain.linearRampToValueAtTime(0,now+.08);
+    for (const node of sources) try { node.stop(now+.1); } catch (_) {}
+    runningEngine = null;
+  }
+  function engine(id) {
+    const ctx = ensureAudio(), e = ENGINES[id], t0 = ctx.currentTime+.03;
+    stopEngine();
+    const names = Object.keys(PATTERNS).filter(n => n !== lastPattern), name = random(names); lastPattern = name;
+    const stretch = .85+Math.random()*.3, rev = .86+Math.random()*.24;
+    const pts = PATTERNS[name].map(([t,r,th]) => [t0+t*stretch, Math.max(0,Math.min(1,r*rev+(Math.random()-.5)*.07)), th]);
+    const end = pts.at(-1)[0];
+    const rpm = r => e.idle+r*(e.max-e.idle), fire = r => rpm(r)/60*e.cyl/2;
+    if (!noiseBuffer) {
+      noiseBuffer = ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+      const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+    }
+    const noise = () => { const n = ctx.createBufferSource(); n.buffer = noiseBuffer; n.loop = true; return n; };
+    const osc = ctx.createOscillator(); osc.setPeriodicWave(engineWave(id));
+    const shaper = ctx.createWaveShaper(); shaper.curve = shaperCurve(1024,x => Math.tanh(e.drive*x)/Math.tanh(e.drive));
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1.3;
+    const lump = ctx.createGain(); lump.gain.value = 1-e.rough;
+    const lfo = ctx.createOscillator(), lfoDepth = ctx.createGain(); lfoDepth.gain.value = e.rough;
+    const out = ctx.createGain(); out.gain.setValueAtTime(0,t0);
+    osc.connect(shaper); shaper.connect(lp); lp.connect(lump); lump.connect(out); out.connect(ctx.destination);
+    lfo.connect(lfoDepth); lfoDepth.connect(lump.gain);
+    const exhaust = noise(), bp = ctx.createBiquadFilter(), exhaustGain = ctx.createGain();
+    bp.type = "bandpass"; bp.Q.value = .8; exhaust.connect(bp); bp.connect(exhaustGain); exhaustGain.connect(lump);
+    const sources = [osc,lfo,exhaust];
+    let clatterOsc = null, whine = null, whineGain = null;
+    if (e.clatter) {
+      const clat = noise(), hp = ctx.createBiquadFilter(), clatGain = ctx.createGain(), pulse = ctx.createWaveShaper(), depth = ctx.createGain();
+      clatterOsc = ctx.createOscillator(); clatterOsc.type = "sawtooth";
+      hp.type = "bandpass"; hp.frequency.value = 2600; hp.Q.value = 1.4; clatGain.gain.value = 0; depth.gain.value = e.clatter;
+      pulse.curve = shaperCurve(101,x => x > .55 ? 1 : 0);
+      clat.connect(hp); hp.connect(clatGain); clatGain.connect(out);
+      clatterOsc.connect(pulse); pulse.connect(depth); depth.connect(clatGain.gain);
+      sources.push(clat,clatterOsc);
+    }
+    if (e.whine) {
+      whine = ctx.createOscillator(); whineGain = ctx.createGain(); whineGain.gain.value = 0;
+      whine.connect(whineGain); whineGain.connect(out); sources.push(whine);
+    }
+    pts.forEach(([t,r,th],i) => {
+      const at = (param,value) => i ? param.linearRampToValueAtTime(value,t) : param.setValueAtTime(value,t);
+      at(osc.frequency,fire(r)); at(lfo.frequency,rpm(r)/120);
+      at(lp.frequency,e.cut[0]+(e.cut[1]-e.cut[0])*(.45*r+.55*th));
+      at(bp.frequency,fire(r)*3); at(exhaustGain.gain,e.noise*(.3+th)*3);
+      at(out.gain,.17*(.4+.6*th));
+      if (clatterOsc) at(clatterOsc.frequency,fire(r));
+      if (whine) { at(whine.frequency,900+r*3600); at(whineGain.gain,e.whine*r*th); }
+    });
+    out.gain.linearRampToValueAtTime(0,end+.3);
+    for (const node of sources) { node.start(t0); node.stop(end+.35); }
+    runningEngine = {out,sources};
+    setTimeout(() => { if (runningEngine?.out === out) runningEngine = null; },(end-ctx.currentTime+.4)*1000);
+    return name;
+  }
   function tone(frequency, start, duration, volume, type = "sine", endFrequency = frequency) {
     const osc = audio.createOscillator(), gain = audio.createGain();
     osc.type = type; osc.frequency.setValueAtTime(frequency,start); osc.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
@@ -750,20 +844,19 @@
   function sound(kind) {
     if (!state.sound) return;
     try {
-      audio ||= new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === "suspended") audio.resume().catch(() => {});
+      ensureAudio();
       const t = audio.currentTime+.02;
       if (kind === "wrong") { tone(3200,t,.06,.015); tone(3000,t+.2,.06,.012); return; }
-      if (kind === "stamp") { [392,494,587,784].forEach((f,i) => tone(f,t+i*.1,.24,.065,"triangle")); tone(90,t,.15,.09,"sine",40); return; }
-      tone(65,t,.55,.04,"sawtooth",150);
-      [523,659,784].forEach((f,i) => tone(f,t+.07+i*.07,.17,.035,"triangle"));
+      if (kind === "stamp") { stopEngine(); [392,494,587,784].forEach((f,i) => tone(f,t+i*.1,.24,.065,"triangle")); tone(90,t,.15,.09,"sine",40); return; }
+      engine(CARS[state.car].id);
+      tone(1568,t+.02,.12,.02,"triangle"); tone(2093,t+.1,.16,.016,"triangle");
       if (kind === "heat" || kind === "water" || kind === "mud") {
         const length = Math.floor(audio.sampleRate*.4), buffer = audio.createBuffer(1,length,audio.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < length; i++) data[i] = (Math.random()*2-1)*(1-i/length);
         const source = audio.createBufferSource(), gain = audio.createGain(), filter = audio.createBiquadFilter();
         source.buffer = buffer; filter.type = "lowpass"; filter.frequency.value = kind === "heat" ? 2800 : 600;
-        gain.gain.value = .09; source.connect(filter); filter.connect(gain); gain.connect(audio.destination); source.start(t+.08);
+        gain.gain.value = .09; source.connect(filter); filter.connect(gain); gain.connect(audio.destination); source.start(t+.25);
       }
     } catch (_) { /* Brak Web Audio nie blokuje gry. */ }
   }
@@ -968,7 +1061,8 @@
     renderGarage(); $("garage-dialog").showModal();
   });
   $("garage-grid").addEventListener("click",e => {
-    const buy = e.target.closest("[data-buy]"), use = e.target.closest("[data-use]");
+    const buy = e.target.closest("[data-buy]"), use = e.target.closest("[data-use]"), listen = e.target.closest("[data-listen]");
+    if (listen) { try { engine(CARS[Number(listen.dataset.listen)].id); } catch (_) {} return; }
     if (buy) {
       const i = Number(buy.dataset.buy), c = CARS[i];
       if (state.cars[i] === "1" || state.coins < c.price) return;
@@ -977,6 +1071,7 @@
     } else if (use) state.car = Number(use.dataset.use);
     else return;
     save(); renderStats(); renderScene(); renderGarage();
+    if (state.sound) try { engine(CARS[state.car].id); } catch (_) {}
   });
   $("passport-prev").addEventListener("click",() => { passportPage = Math.max(0,passportPage-1); renderPassport(); });
   $("passport-next").addEventListener("click",() => { passportPage = Math.min(Math.floor(state.stamps/6),passportPage+1); renderPassport(); });
@@ -1074,7 +1169,7 @@
     else if (answered && (e.key === "Enter" || e.key === " ") && (!document.activeElement.matches("button") || document.activeElement === $("next") || document.activeElement.closest("#answers"))) { e.preventDefault(); nextQuestion(); }
   });
   document.addEventListener("visibilitychange",() => {
-    if (document.hidden && audio?.state === "running") audio.suspend().catch(() => {});
+    if (document.hidden && audio?.state === "running") { stopEngine(); audio.suspend().catch(() => {}); }
   });
   bootGame();
   if (loadNotice) toast(loadNotice);
