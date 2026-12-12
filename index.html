@@ -77,6 +77,18 @@
   .equation { font-size:clamp(36px,4.5vw,58px); letter-spacing:-2px; font-weight:900; line-height:1.35; white-space:nowrap; font-variant-numeric:tabular-nums }
   .equation.correct { color:#287652 }
   .equation.wrong { color:#8e5923 }
+  #break-dialog { max-width:460px; text-align:center }
+  #break-dialog h2 { font-size:27px; font-weight:900; letter-spacing:-1px; margin:4px 0 8px }
+  .break-art { font-size:44px; line-height:1; margin-bottom:6px }
+  .break-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:14px 0 }
+  .break-stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 4px }
+  .break-stat b { display:block; font-size:21px; line-height:1.15 }
+  .break-stat span { font-size:10px; color:var(--muted); line-height:1.2; display:block; margin-top:3px }
+  .break-track { height:9px; border-radius:9px; background:#183b3514; overflow:hidden; margin:6px 0 4px }
+  .break-track span { display:block; height:100%; background:var(--green); transform-origin:left; transition:transform .25s linear }
+  #break-countdown { font-weight:800; font-size:14px }
+  #break-continue { width:100%; margin-top:14px }
+  @media(max-width:450px) { .break-stats { grid-template-columns:repeat(2,1fr) } }
   .timer { height:7px; border-radius:9px; background:#183b3514; overflow:hidden; flex-shrink:0 }
   .timer span { display:block; height:100%; border-radius:9px; background:var(--green); transform-origin:left center; transition:transform .1s linear }
   .timer.reset span { transition:none }
@@ -468,9 +480,11 @@
     <p style="margin:6px 0 2px">Dźwięk po dobrej odpowiedzi:</p>
     <label class="check"><input type="radio" name="drive-sound" id="sound-engine" value="engine">Silnik terenówki (każde auto brzmi inaczej)</label>
     <label class="check"><input type="radio" name="drive-sound" id="sound-classic" value="classic">Klasyczny dzwoneczek (spokojniejszy)</label></div>
+  <div class="settings-section"><h3>Czas na odpowiedź</h3><p>Ile sekund ma kierowca na wybór wyniku. „Bez limitu” wyłącza odliczanie.</p>
+    <select id="answer-time" aria-label="Czas na odpowiedź"><option value="0">Bez limitu (0 s)</option><option value="3">3 sekundy</option><option value="5">5 sekund</option><option value="8">8 sekund</option><option value="10">10 sekund</option><option value="15">15 sekund</option><option value="20">20 sekund</option></select></div>
   <div class="settings-section"><h3>Twój zapis</h3><p>Gra pamięta postęp w tej przeglądarce. Pobierz plik, żeby zachować kopię lub przenieść grę na inny telefon.</p><div class="settings-buttons"><button class="primary" id="export-save">Pobierz zapis</button><button class="soft-btn" id="import-save">Wczytaj zapis</button></div><p id="import-message" class="notice" hidden role="status"></p></div>
   <div class="settings-section"><h3>Dzielenie</h3><p id="division-description"></p><button class="soft-btn" id="unlock-division">Odblokuj wcześniej</button></div>
-  <div class="settings-section"><h3>Jak działa nauka?</h3><p>Na odpowiedź są 3 sekundy — pasek pod działaniem pokazuje, ile zostało. Po czasie gra pokazuje wynik jak po błędzie.</p><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
+  <div class="settings-section"><h3>Jak działa nauka?</h3><p>Pasek pod działaniem pokazuje, ile czasu zostało na odpowiedź. Po czasie gra pokazuje wynik jak po błędzie. Po 15 minutach gry przychodzi czas na minutę przerwy.</p><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
   <div class="settings-section"><button class="soft-btn danger" id="reset-game">Zacznij nową grę…</button></div>
 </dialog>
 
@@ -482,6 +496,18 @@
   <p class="service" style="background:#fff3c4">Premia za pieczątkę: <b>+25 monet</b> do garażu!</p>
   <p class="service">Serwis gotowy: umyta szyba, chłodny silnik, lusterko na miejscu. Terenówka znów jak nowa!</p>
   <button class="primary" id="continue-stage">Na następny szlak →</button>
+</dialog>
+
+<dialog id="break-dialog" aria-labelledby="break-title">
+  <div class="break-art" aria-hidden="true">🏕️</div>
+  <p class="eyebrow">15 minut na szlaku · czas na postój</p>
+  <h2 id="break-title">Świetna wyprawa!</h2>
+  <p class="intro" id="break-intro"></p>
+  <div class="break-stats" id="break-stats"></div>
+  <p class="intro" style="margin-bottom:6px">Po przerwie wszystko lepiej zapamiętasz — kierowcy rajdowi też odpoczywają między etapami.</p>
+  <div class="break-track" aria-hidden="true"><span id="break-fill"></span></div>
+  <p id="break-countdown" role="status"></p>
+  <button class="primary" id="break-continue" disabled>Ruszamy dalej →</button>
 </dialog>
 
 <dialog id="confirm-dialog" aria-labelledby="confirm-title">
@@ -592,18 +618,30 @@
   const random = list => list[Math.floor(Math.random() * list.length)];
   const copy = obj => JSON.parse(JSON.stringify(obj));
   // Zapis: dwie mapy po 100 cyfr (0–4 = przegródka fiszki "wiersz×kolumna"), garaż ("1" = auto kupione) + kilka liczb.
-  const blank = () => ({mult:"0".repeat(100), div:"0".repeat(100), mode:"mult", stamps:0, step:0, unlocked:false, sound:true, coins:0, cars:"1"+"0".repeat(CARS.length-1), car:0, engine:true});
+  const blank = () => ({mult:"0".repeat(100), div:"0".repeat(100), mode:"mult", stamps:0, step:0, unlocked:false, sound:true, coins:0, cars:"1"+"0".repeat(CARS.length-1), car:0, engine:true, time:3, pause:0, session:freshSession()});
+  const SESSION_KEYS = ["ms","ok","bad","late","coins","stamps","streak","best","learned"];
+  function freshSession() { return Object.fromEntries(SESSION_KEYS.map(k => [k,0])); }
   function integer(value, min, max) { return Number.isInteger(value) && value >= min && value <= max; }
   function validate(raw) {
     // Zapisy sprzed wyboru dźwięku jazdy nie mają pola "engine" — domyślnie silniki.
     if (raw && typeof raw === "object" && raw.engine === undefined) raw = {...raw, engine:true};
+    // Zapisy sprzed limitu czasu i przerw: 3 s, bez przerwy, nowa sesja.
+    if (raw && typeof raw === "object") {
+      raw = {...raw};
+      if (raw.time === undefined) raw.time = 3;
+      if (raw.pause === undefined) raw.pause = 0;
+      const ses = raw.session;
+      if (!ses || typeof ses !== "object" || !SESSION_KEYS.every(k => integer(ses[k],0,1e9))) raw.session = freshSession();
+    }
     const ok = raw && typeof raw === "object" && [raw.mult,raw.div].every(d => /^[0-4]{100}$/.test(d)) &&
       ["mult","div"].includes(raw.mode) && integer(raw.stamps,0,99999) && integer(raw.step,0,4) &&
       typeof raw.unlocked === "boolean" && typeof raw.sound === "boolean" && integer(raw.coins,0,9999999) &&
-      new RegExp(`^1[01]{${CARS.length-1}}$`).test(raw.cars) && integer(raw.car,0,CARS.length-1) && raw.cars[raw.car] === "1" && typeof raw.engine === "boolean";
+      new RegExp(`^1[01]{${CARS.length-1}}$`).test(raw.cars) && integer(raw.car,0,CARS.length-1) && raw.cars[raw.car] === "1" && typeof raw.engine === "boolean" &&
+      integer(raw.time,0,60) && integer(raw.pause,0,9e15);
     if (!ok) throw Error("To nie jest poprawny plik zapisu tej gry.");
     const clean = blank();
     for (const k of Object.keys(clean)) clean[k] = raw[k];
+    clean.session = Object.fromEntries(SESSION_KEYS.map(k => [k,raw.session[k]]));
     clean.unlocked ||= clean.mult === "4".repeat(100);
     if (!clean.unlocked) clean.mode = "mult";
     return clean;
@@ -753,20 +791,24 @@
     for (let i = result.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [result[i],result[j]] = [result[j],result[i]]; }
     return result;
   }
-  // 3 sekundy na odpowiedź. Czas stoi, gdy otwarte jest okno albo karta jest w tle.
-  const ANSWER_TIME = 3000;
+  // Czas na odpowiedź z ustawień (0 = bez limitu). Czas stoi, gdy otwarte jest okno albo karta jest w tle.
   let timeLeft = 0, timerLast = 0, timerId = 0;
+  const answerTime = () => state.time*1000;
   function stopTimer() { clearInterval(timerId); timerId = 0; }
   function startTimer() {
-    stopTimer(); timeLeft = ANSWER_TIME; timerLast = performance.now();
+    stopTimer();
+    $("timer").hidden = !state.time;
+    if (!state.time) return;
+    timeLeft = answerTime(); timerLast = performance.now();
+    $("timer").setAttribute("aria-label",`Czas na odpowiedź: ${state.time} s`); $("timer").setAttribute("aria-valuemax",String(state.time));
     $("timer").classList.add("reset"); renderTimer(); void $("timer").offsetWidth; $("timer").classList.remove("reset");
     timerId = setInterval(tickTimer,100);
   }
   function renderTimer() {
-    const fraction = Math.max(0,timeLeft/ANSWER_TIME);
+    const fraction = Math.max(0,timeLeft/answerTime());
     $("timer-fill").style.transform = `scaleX(${fraction})`;
     $("timer").classList.toggle("low",fraction < .34);
-    $("timer").setAttribute("aria-valuenow",(fraction*3).toFixed(1));
+    $("timer").setAttribute("aria-valuenow",(fraction*state.time).toFixed(1));
   }
   function tickTimer() {
     const now = performance.now(), dt = now-timerLast; timerLast = now;
@@ -775,8 +817,45 @@
     renderTimer();
     if (timeLeft <= 0) { stopTimer(); handleAnswer(null); }
   }
+  // Po 15 minutach gry: plansza ze statystykami i obowiązkowa minuta przerwy (przetrwa odświeżenie strony).
+  const PLAY_LIMIT = 15*60*1000, BREAK_TIME = 60*1000;
+  let playLast = performance.now(), playSaved = 0, breakTimer = 0;
+  const breakDue = () => state.pause > 0 || state.session.ms >= PLAY_LIMIT;
+  setInterval(() => {
+    const now = performance.now(), dt = now-playLast; playLast = now;
+    if (!started || document.hidden || document.querySelector("dialog[open]") || state.pause || dt > 2500) return;
+    state.session.ms += dt;
+    if (now-playSaved > 10000) { playSaved = now; save(); }
+  },1000);
+  function showBreak() {
+    stopTimer(); clearInterval(breakTimer);
+    if (!state.pause) state.pause = Date.now()+BREAK_TIME;
+    save();
+    const ses = state.session, answers = ses.ok+ses.bad+ses.late, accuracy = answers ? Math.round(ses.ok/answers*100) : 0;
+    const minutes = Math.max(1,Math.round(ses.ms/60000));
+    const stats = [["Poprawne odpowiedzi",ses.ok],["Pomyłki",ses.bad],["Za późno",ses.late],["Celność",`${accuracy}%`],["Najdłuższa seria",ses.best],["Zdobyte monety",`+${ses.coins}`],["Nowe pieczątki",ses.stamps],["Nowe nauczone fiszki",ses.learned]];
+    $("break-stats").innerHTML = stats.map(([label,value]) => `<div class="break-stat"><b>${value}</b><span>${label}</span></div>`).join("");
+    $("break-title").textContent = accuracy >= 80 ? "Mistrzowska jazda!" : accuracy >= 50 ? "Świetna wyprawa!" : "Dzielna jazda!";
+    $("break-intro").textContent = `Jeździsz już ${minutes} min. ${ses.ok ? `Poprawnie rozwiązane działania: ${ses.ok}. Mózg zasłużył na postój!` : "Mózg zasłużył na postój!"} Wstań, przeciągnij się, napij się wody. Silnik musi chwilę ostygnąć.`;
+    const tick = () => {
+      const left = Math.max(0,state.pause-Date.now()), sec = Math.ceil(left/1000);
+      $("break-countdown").textContent = left ? `Silnik stygnie… ${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}` : "Silnik ostygł — możesz jechać dalej!";
+      $("break-fill").style.transform = `scaleX(${1-left/BREAK_TIME})`;
+      $("break-continue").disabled = left > 0;
+      if (!left) clearInterval(breakTimer);
+    };
+    tick(); breakTimer = setInterval(tick,250);
+    closeMenus();
+    if (!$("break-dialog").open) $("break-dialog").showModal();
+  }
+  function finishBreak() {
+    if (state.pause > Date.now()) return;
+    clearInterval(breakTimer); state.pause = 0; state.session = freshSession(); save();
+    $("break-dialog").close(); showQuestion();
+  }
   function showQuestion() {
     if (!started || state.step === 5) return;
+    if (breakDue()) { showBreak(); return; }
     clearTimeout(animationTimer);
     renderScene(); answered = false; current = pickQuestion();
     if (state[state.mode][current.index] === "0") setBox(state,state.mode,current.index,1);
@@ -945,16 +1024,18 @@
       $("card-level").textContent = BOXES[after]; $("card-level").style.background = `var(--b${after})`;
       const reward = state.mode === "div" ? 20 : 10;
       state.coins += reward; coinPop(reward);
+      const ses = state.session; ses.ok++; ses.coins += reward; ses.streak++; ses.best = Math.max(ses.best,ses.streak); if (after === 4 && before < 4) ses.learned++;
       $("feedback").textContent = before === 4 ? `Pamiętasz! +${reward} monet.` : `Dobrze! +${reward} monet · fiszka → ${BOXES[after].toLowerCase()}.`;
       adventure(); state.step++; placeCar();
       unlockIfReady();
       if (state.step === 5) {
-        state.stamps++; state.coins += 25;
+        state.stamps++; state.coins += 25; state.session.stamps++; state.session.coins += 25;
         adventures = []; // Naprawa i pieczątka zapisują się razem, dokładnie raz.
         celebrationTimer = setTimeout(() => { renderScene(); sound("stamp"); showStageClear(); },1150);
       }
     } else {
       setBox(state,state.mode,current.index,1);
+      state.session[timedOut ? "late" : "bad"]++; state.session.streak = 0;
       retries.push({mode:state.mode,index:current.index,due:turn+3});
       $("card-level").textContent = BOXES[1]; $("card-level").style.background = "var(--b1)";
       $("feedback").textContent = timedOut ? "Czas minął! Zapamiętaj wynik — wrócimy do tej fiszki." : "Zapamiętaj wynik. Wrócimy do tej fiszki.";
@@ -1003,6 +1084,7 @@
   function renderSettings() {
     $("sound-setting").checked = state.sound;
     $("sound-engine").checked = state.engine; $("sound-classic").checked = !state.engine;
+    $("answer-time").value = String(state.time);
     $("division-description").textContent = state.unlocked ? "Dzielenie jest odblokowane. Wybierz je nad fiszką, kiedy masz ochotę." : `Odblokuje się, gdy wszystkie 100 fiszek mnożenia trafi do „Nauczonych”. Teraz: ${count(state.mult)[4]} / 100. Możesz też odblokować je wcześniej.`;
     $("unlock-division").hidden = state.unlocked;
   }
@@ -1182,6 +1264,12 @@
     resetSession(); showQuestion(); toast("Mapa zapisana. Jedziemy dalej!");
   });
   $("sound-setting").addEventListener("change",e => { state.sound = e.target.checked; save(); });
+  $("answer-time").addEventListener("change",e => {
+    state.time = Number(e.target.value); save();
+    if (current && !answered) startTimer();
+  });
+  $("break-continue").addEventListener("click",finishBreak);
+  $("break-dialog").addEventListener("cancel",e => e.preventDefault());
   for (const id of ["sound-engine","sound-classic"]) $(id).addEventListener("change",() => {
     state.engine = $("sound-engine").checked; save();
     if (state.sound) sound("jump");
