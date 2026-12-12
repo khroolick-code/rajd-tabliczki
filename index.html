@@ -77,6 +77,10 @@
   .equation { font-size:clamp(36px,4.5vw,58px); letter-spacing:-2px; font-weight:900; line-height:1.35; white-space:nowrap; font-variant-numeric:tabular-nums }
   .equation.correct { color:#287652 }
   .equation.wrong { color:#8e5923 }
+  .timer { height:7px; border-radius:9px; background:#183b3514; overflow:hidden; flex-shrink:0 }
+  .timer span { display:block; height:100%; border-radius:9px; background:var(--green); transform-origin:left center; transition:transform .1s linear }
+  .timer.reset span { transition:none }
+  .timer.low span { background:#e0913a }
   .answers { display:grid; grid-template-columns:1fr 1fr; gap:10px }
   .answer { min-height:80px; background:#fff; border:2px solid #dce4d6; border-bottom-width:5px; border-radius:15px; font-size:33px; font-weight:850; position:relative; transition:background .15s,transform .15s; color:var(--ink) }
   .answer:not(:disabled):hover { background:#fff3d7; border-color:#e2ba6e }
@@ -253,6 +257,13 @@
     .feedback { font-size:11px } .next { min-height:40px; padding:7px 12px; min-width:85px; font-size:12px }
     .footnote { font-size:9px; padding:6px 2px } .footnote .motto { display:none }
   }
+  @media(max-width:650px) and (orientation:portrait) and (max-height:700px) {
+    .scene { height:clamp(100px,17dvh,175px) }
+    .answer { min-height:52px }
+    .timer { height:6px }
+    .event-text { min-height:26px }
+    .footnote { display:none } .footnote:has(.save-alert) { display:flex }
+  }
   @media(orientation:landscape) and (max-height:560px) {
     .app { padding:3px max(12px,env(safe-area-inset-left)) 4px; max-width:1000px }
     .topbar { height:43px } .brand-mark { width:32px; height:32px; border-radius:10px }
@@ -395,6 +406,7 @@
         <span class="card-level" id="card-level">Do nauki</span>
       </div>
       <div class="question"><p class="eyebrow">Twój ruch, kierowco</p><div class="equation" id="equation" aria-live="polite">7 × 8 = ?</div></div>
+      <div class="timer" id="timer" role="progressbar" aria-label="Czas na odpowiedź: 3 sekundy" aria-valuemin="0" aria-valuemax="3"><span id="timer-fill"></span></div>
       <div class="answers" id="answers" aria-label="Wybierz poprawny wynik"></div>
       <div class="feedback-row">
         <p class="feedback" id="feedback" aria-live="polite">Wybierz wynik i ruszaj w trasę.</p>
@@ -458,7 +470,7 @@
     <label class="check"><input type="radio" name="drive-sound" id="sound-classic" value="classic">Klasyczny dzwoneczek (spokojniejszy)</label></div>
   <div class="settings-section"><h3>Twój zapis</h3><p>Gra pamięta postęp w tej przeglądarce. Pobierz plik, żeby zachować kopię lub przenieść grę na inny telefon.</p><div class="settings-buttons"><button class="primary" id="export-save">Pobierz zapis</button><button class="soft-btn" id="import-save">Wczytaj zapis</button></div><p id="import-message" class="notice" hidden role="status"></p></div>
   <div class="settings-section"><h3>Dzielenie</h3><p id="division-description"></p><button class="soft-btn" id="unlock-division">Odblokuj wcześniej</button></div>
-  <div class="settings-section"><h3>Jak działa nauka?</h3><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
+  <div class="settings-section"><h3>Jak działa nauka?</h3><p>Na odpowiedź są 3 sekundy — pasek pod działaniem pokazuje, ile zostało. Po czasie gra pokazuje wynik jak po błędzie.</p><p>Nowe → Do nauki → Znane → Bardzo znane → Nauczone. Dobra odpowiedź przesuwa fiszkę o jedną przegródkę od „Do nauki” wzwyż. Błąd przywraca ją do ćwiczeń. Pieczątki zostają z Tobą!</p><p>Mnożenie i dzielenie mają osobne mapy. Na komputerze: 1–4 wybiera odpowiedź, Enter przechodzi dalej. Gra działa bez internetu.</p></div>
   <div class="settings-section"><button class="soft-btn danger" id="reset-game">Zacznij nową grę…</button></div>
 </dialog>
 
@@ -700,7 +712,7 @@
     }).join("");
   }
   function resetSession() {
-    clearTimeout(animationTimer); clearTimeout(celebrationTimer);
+    clearTimeout(animationTimer); clearTimeout(celebrationTimer); stopTimer();
     current = null; answered = false; turn = 0; pools = {mult:[],div:[]}; recent = {mult:[],div:[]}; retries = [];
   }
   function indexes(deck, box) { return Array.from(deck, (b,i) => Number(b) === box ? i : -1).filter(i => i >= 0); }
@@ -741,6 +753,28 @@
     for (let i = result.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [result[i],result[j]] = [result[j],result[i]]; }
     return result;
   }
+  // 3 sekundy na odpowiedź. Czas stoi, gdy otwarte jest okno albo karta jest w tle.
+  const ANSWER_TIME = 3000;
+  let timeLeft = 0, timerLast = 0, timerId = 0;
+  function stopTimer() { clearInterval(timerId); timerId = 0; }
+  function startTimer() {
+    stopTimer(); timeLeft = ANSWER_TIME; timerLast = performance.now();
+    $("timer").classList.add("reset"); renderTimer(); void $("timer").offsetWidth; $("timer").classList.remove("reset");
+    timerId = setInterval(tickTimer,100);
+  }
+  function renderTimer() {
+    const fraction = Math.max(0,timeLeft/ANSWER_TIME);
+    $("timer-fill").style.transform = `scaleX(${fraction})`;
+    $("timer").classList.toggle("low",fraction < .34);
+    $("timer").setAttribute("aria-valuenow",(fraction*3).toFixed(1));
+  }
+  function tickTimer() {
+    const now = performance.now(), dt = now-timerLast; timerLast = now;
+    // Przerwy dłuższe niż chwila (uśpiona karta, wstrzymany telefon) nie zjadają czasu.
+    if (!document.hidden && !document.querySelector("dialog[open]") && dt < 400) timeLeft -= dt;
+    renderTimer();
+    if (timeLeft <= 0) { stopTimer(); handleAnswer(null); }
+  }
   function showQuestion() {
     if (!started || state.step === 5) return;
     clearTimeout(animationTimer);
@@ -754,7 +788,7 @@
     $("answers").innerHTML = options.map((value,i) => `<button class="answer" data-answer="${i}" aria-label="Odpowiedź ${value}"><span class="key" aria-hidden="true">${i+1}</span>${value}</button>`).join("");
     $("feedback").textContent = "Wybierz wynik i ruszaj w trasę.";
     $("next").hidden = true;
-    renderStats(); save();
+    renderStats(); save(); startTimer();
   }
   // Dźwięki generowane lokalnie. AudioContext powstaje dopiero po działaniu gracza.
   // Silniki syntetyzowane na żywo: każdy model ma własne cylindry, obroty i barwę,
@@ -894,9 +928,10 @@
     animationTimer = setTimeout(() => $("scene").classList.remove("drive",`event-${event}`),1300);
   }
   function handleAnswer(index) {
-    if (!current || answered || !integer(index,0,3) || document.querySelector("dialog[open]")) return;
-    answered = true; turn++;
-    const correct = options[index] === current.answer;
+    const timedOut = index === null;
+    if (!current || answered || (!timedOut && !integer(index,0,3)) || document.querySelector("dialog[open]")) return;
+    answered = true; turn++; stopTimer();
+    const correct = !timedOut && options[index] === current.answer;
     const before = Number(state[state.mode][current.index]);
     for (const [i,button] of [...$("answers").children].entries()) {
       button.disabled = true;
@@ -922,8 +957,10 @@
       setBox(state,state.mode,current.index,1);
       retries.push({mode:state.mode,index:current.index,due:turn+3});
       $("card-level").textContent = BOXES[1]; $("card-level").style.background = "var(--b1)";
-      $("feedback").textContent = "Zapamiętaj wynik. Wrócimy do tej fiszki.";
-      $("event-text").textContent = random(["Cyk… cyk… Chwila przerwy na szlaku.","Postój. Pilot szuka buta w błocie.","Nic się nie dzieje. Odpoczywamy chwilkę."]);
+      $("feedback").textContent = timedOut ? "Czas minął! Zapamiętaj wynik — wrócimy do tej fiszki." : "Zapamiętaj wynik. Wrócimy do tej fiszki.";
+      $("event-text").textContent = random(timedOut
+        ? ["Silnik zgasł. Kierowca się zamyślił…","Cyk… cyk… Za długo stoimy na światłach.","Pilot ziewa i liczy chmury."]
+        : ["Cyk… cyk… Chwila przerwy na szlaku.","Postój. Pilot szuka buta w błocie.","Nic się nie dzieje. Odpoczywamy chwilkę."]);
       $("scene").classList.add("feedback-wrong"); sound("wrong");
     }
     readyAt = performance.now()+(correct ? 850 : 400);
