@@ -112,6 +112,9 @@
   .save-alert { color:#9c421b; font-weight:750 }
   #car-track { transition:transform 1s cubic-bezier(.35,.7,.3,1) }
   #car-track.no-move { transition:none }
+  #start-banner { opacity:0; pointer-events:none; fill:var(--orange); stroke:var(--ink); stroke-width:6px; paint-order:stroke; stroke-linejoin:round; font-size:42px; font-weight:900; letter-spacing:2px }
+  #start-banner.visible { opacity:1; animation:start-banner 1.4s ease-out both }
+  @keyframes start-banner { 0% { opacity:0; transform:translateY(8px) } 15%,70% { opacity:1; transform:translateY(0) } 100% { opacity:0; transform:translateY(-8px) } }
   .car-shell { transform-origin:320px 185px }
   .drive .car-shell { animation:bounce 1s ease-in-out }
   .drive .tire { animation:spin .28s linear 4; transform-box:fill-box; transform-origin:center }
@@ -178,8 +181,6 @@
   .countdown-clock::before { content:""; position:absolute; inset:9px; border:1px solid #ffffff45; border-radius:50% }
   .countdown-clock::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent calc(50% - .5px),#ffffff20 50%,transparent calc(50% + .5px)),linear-gradient(transparent calc(50% - .5px),#ffffff20 50%,transparent calc(50% + .5px)) }
   .countdown-number { position:relative; z-index:1; font-size:clamp(64px,20dvh,120px); line-height:1; font-weight:900; font-variant-numeric:tabular-nums; text-shadow:0 3px 0 #102d29 }
-  .countdown-clock.go { background:#f4ac35; color:#183b35 }
-  .countdown-clock.go .countdown-number { font-size:clamp(28px,8dvh,46px); text-shadow:none }
   @media(max-height:450px) { #start-dialog { padding:14px 20px } #start-dialog h2 { font-size:21px } .countdown-clock { margin:10px auto } }
   .dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px }
   .dialog-head h2 { font-size:23px; font-weight:900; letter-spacing:-.6px }
@@ -329,7 +330,7 @@
     .grid-caption { font-size:10px } .grid-caption strong { font-size:12px }
     .stamp-grid { gap:14px 8px } .seal b { font-size:10px } .seal small { font-size:6px; letter-spacing:.5px }
   }
-  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } .countdown-clock:not(.go) { background:#ffffff09 } }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } .countdown-clock { background:#ffffff09 } }
 </style>
 </head>
 <body>
@@ -413,6 +414,7 @@
           </g>
           <g class="splash" fill="#866442"><circle cx="218" cy="197" r="12"/><circle cx="181" cy="184" r="7"/><circle cx="203" cy="161" r="5"/><circle cx="279" cy="178" r="9"/><circle cx="419" cy="194" r="10"/><circle cx="449" cy="179" r="6"/><circle cx="248" cy="159" r="4"/></g>
           <g class="water-splash" fill="#c6f0ec" stroke="#74b8c1" stroke-width="2"><circle cx="216" cy="194" r="14"/><circle cx="184" cy="173" r="7"/><circle cx="248" cy="158" r="6"/><circle cx="415" cy="192" r="14"/><circle cx="450" cy="164" r="7"/><circle cx="424" cy="148" r="4"/></g>
+          <text id="start-banner" x="316" y="52" text-anchor="middle" aria-hidden="true">START!</text>
           </g>
         </svg>
       </div>
@@ -806,7 +808,7 @@
     }).join("");
   }
   function resetSession() {
-    clearTimeout(animationTimer); clearTimeout(celebrationTimer); stopTimer(); stopCountdown();
+    clearTimeout(animationTimer); clearTimeout(celebrationTimer); stopTimer(); stopCountdown(); hideStartBanner();
     current = null; answered = false; turn = 0; pools = {mult:[],div:[]}; recent = {mult:[],div:[]}; retries = [];
   }
   function indexes(deck, box) { return Array.from(deck, (b,i) => Number(b) === box ? i : -1).filter(i => i >= 0); }
@@ -873,14 +875,18 @@
     renderTimer();
     if (timeLeft <= 0) { stopTimer(); handleAnswer(null); }
   }
-  // Najpierw 3, 2, 1, START — dopiero potem losujemy fiszkę i uruchamiamy jej zegar.
-  let countdownId = 0, countdownStep = 3, countdownLeft = 1000, countdownLast = 0, countdownSound = false;
+  // Przy zerze zamykamy odliczanie. START nad autem towarzyszy już aktywnej fiszce.
+  let countdownId = 0, countdownStep = 3, countdownLeft = 1000, countdownLast = 0, countdownSound = false, startBannerTimer = 0;
   function stopCountdown() { clearInterval(countdownId); countdownId = 0; }
+  function hideStartBanner() { clearTimeout(startBannerTimer); $("start-banner").classList.remove("visible"); }
+  function showStartBanner() {
+    hideStartBanner(); $("start-banner").classList.add("visible");
+    startBannerTimer = setTimeout(hideStartBanner,1400);
+  }
   function renderCountdown() {
-    $("start-number").textContent = countdownStep ? String(countdownStep) : "START!";
-    $("start-clock").classList.toggle("go",countdownStep === 0);
+    $("start-number").textContent = String(countdownStep);
     $("start-clock").style.setProperty("--sweep","0deg");
-    if (countdownSound && !document.hidden) sound(countdownStep === 3 ? "start" : countdownStep ? "countdown" : "go");
+    if (countdownSound && !document.hidden) sound(countdownStep === 3 ? "start" : "countdown");
   }
   function restartCountdown() {
     countdownStep = 3; countdownLeft = 1000;
@@ -888,7 +894,7 @@
   }
   function startCountdown(playSound = true) {
     if (!started || state.step === 5 || $("start-dialog").open) return;
-    stopTimer();
+    stopTimer(); hideStartBanner();
     if (breakDue()) { showBreak(); return; }
     stopCountdown(); stopEngine(); clearTimeout(animationTimer);
     current = null; options = []; answered = false;
@@ -904,14 +910,18 @@
       const now = performance.now(), dt = now-countdownLast; countdownLast = now;
       if (document.hidden || dt > 1500) return;
       countdownLeft -= dt;
-      $("start-clock").style.setProperty("--sweep",`${Math.min(1,1-countdownLeft/(countdownStep ? 1000 : 600))*360}deg`);
+      $("start-clock").style.setProperty("--sweep",`${Math.min(1,1-countdownLeft/1000)*360}deg`);
       if (countdownLeft > 0) return;
+      countdownStep--;
       if (countdownStep > 0) {
-        countdownStep--; countdownLeft = countdownStep ? 1000 : 600; renderCountdown();
+        countdownLeft = 1000; renderCountdown();
         countdownLast = performance.now();
       } else {
+        $("start-number").textContent = "0";
         stopCountdown(); stopEngine(); $("start-dialog").close();
-        playLast = performance.now(); showQuestion(); $("equation").focus({preventScroll:true});
+        playLast = performance.now(); showQuestion(); showStartBanner();
+        if (countdownSound) sound("go");
+        $("equation").focus({preventScroll:true});
       }
     },50);
   }
