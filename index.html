@@ -471,7 +471,7 @@
   <div class="dialog-head"><div><p class="eyebrow">Salon terenówek</p><h2 id="garage-title">Garaż</h2></div><button class="close" data-close="garage-dialog" aria-label="Zamknij garaż">×</button></div>
   <div class="garage-wallet"><svg aria-hidden="true"><use href="#i-coin"/></svg><div><b id="garage-coins">0</b>monet · dobra odpowiedź +10 (dzielenie +20), pieczątka +25</div></div>
   <div class="garage-grid" id="garage-grid"></div>
-  <div class="dialog-actions"><button class="primary" data-close="garage-dialog">Wracam na szlak →</button></div>
+  <div class="dialog-actions"><button class="soft-btn danger" id="reset-garage">Zresetuj posiadane auta…</button><button class="primary" data-close="garage-dialog">Wracam na szlak →</button></div>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">
@@ -513,7 +513,8 @@
 <dialog id="confirm-dialog" aria-labelledby="confirm-title">
   <div class="dialog-head"><h2 id="confirm-title"></h2></div>
   <p class="intro" id="confirm-description"></p>
-  <div class="dialog-actions"><button class="soft-btn" id="confirm-cancel">Anuluj</button><button class="primary" id="confirm-yes">Potwierdź</button></div>
+  <label class="check" id="confirm-option-row" hidden><input type="checkbox" id="confirm-option"><span id="confirm-option-label"></span></label>
+  <div class="dialog-actions"><button class="soft-btn" id="confirm-cancel" autofocus>Anuluj</button><button class="primary" id="confirm-yes">Potwierdź</button></div>
 </dialog>
 <input id="import-file" type="file" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -666,7 +667,8 @@
       if (raw.time === undefined) raw.time = 3;
       if (raw.pause === undefined) raw.pause = 0;
       const ses = raw.session;
-      if (!ses || typeof ses !== "object" || !SESSION_KEYS.every(k => integer(ses[k],0,1e9))) raw.session = freshSession();
+      // performance.now() odmierza czas także w ułamkach milisekundy.
+      if (!ses || typeof ses !== "object" || !SESSION_KEYS.every(k => k === "ms" ? Number.isFinite(ses[k]) && ses[k] >= 0 && ses[k] <= 1e9 : integer(ses[k],0,1e9))) raw.session = freshSession();
     }
     const ok = raw && typeof raw === "object" && [raw.mult,raw.div].every(d => /^[0-4]{100}$/.test(d)) &&
       ["mult","div"].includes(raw.mode) && integer(raw.stamps,0,99999) && integer(raw.step,0,4) &&
@@ -1102,8 +1104,10 @@
     $("continue-stage").textContent = state.stamps%6 === 0 ? "Na nową wyprawę →" : "Na następny szlak →";
     if (!$("stage-clear").open) $("stage-clear").showModal();
   }
-  function confirmChange(title, description, action) {
+  function confirmChange(title, description, action, option = "") {
     $("confirm-title").textContent = title; $("confirm-description").textContent = description;
+    $("confirm-option-row").hidden = !option; $("confirm-option-label").textContent = option;
+    $("confirm-option").checked = !!option;
     confirmAction = action; $("confirm-dialog").showModal();
   }
   function renderPassport() {
@@ -1249,6 +1253,14 @@
     save(); renderStats(); renderScene(); renderGarage();
     if (state.sound && state.engine) try { engine(CARS[state.car].id); } catch (_) {}
   });
+  $("reset-garage").addEventListener("click",() => {
+    confirmChange("Zresetować posiadane auta?","W garażu zostanie tylko Suzuki Jimny i od razu nim pojedziesz. Kupione auta znikną bez zwrotu monet. Postęp nauki, pieczątki i etap zostaną zachowane.",resetCoins => {
+      stopEngine(); state.cars = "1"+"0".repeat(CARS.length-1); state.car = 0;
+      if (resetCoins) state.coins = 0;
+      save(); renderStats(); renderScene(); renderGarage();
+      toast(resetCoins ? "Garaż zresetowany. Jimny gotowy, zbieramy monety od zera!" : "Garaż zresetowany. Jimny gotowy, monety zachowane.");
+    },"Wyzeruj też monety — zbieraj od początku");
+  });
   $("passport-prev").addEventListener("click",() => { passportPage = Math.max(0,passportPage-1); renderPassport(); });
   $("passport-next").addEventListener("click",() => { passportPage = Math.min(Math.floor(state.stamps/6),passportPage+1); renderPassport(); });
   $("open-settings").addEventListener("click",() => {
@@ -1322,7 +1334,7 @@
   });
   $("confirm-cancel").addEventListener("click",() => { confirmAction = null; $("confirm-dialog").close(); });
   $("confirm-dialog").addEventListener("cancel",() => { confirmAction = null; });
-  $("confirm-yes").addEventListener("click",() => { const action = confirmAction; confirmAction = null; $("confirm-dialog").close(); action?.(); });
+  $("confirm-yes").addEventListener("click",() => { const action = confirmAction; confirmAction = null; $("confirm-dialog").close(); action?.($("confirm-option").checked); });
   $("export-save").addEventListener("click",() => {
     const blob = new Blob([saveText()],{type:"application/json"});
     const url = URL.createObjectURL(blob), link = document.createElement("a");
