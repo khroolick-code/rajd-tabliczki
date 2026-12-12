@@ -156,7 +156,7 @@
   .garage-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px }
   .car-card { border:2px solid var(--line); border-radius:16px; background:#fff; padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px }
   .car-card.active { border-color:var(--green); box-shadow:0 0 0 3px #29765b22 }
-  .car-card svg { width:100%; height:auto; aspect-ratio:300/165; background:linear-gradient(#e7efe2 0 70%,#d3c3a3 70%); border-radius:10px }
+  .car-card svg { width:100%; height:auto; aspect-ratio:320/200; background:linear-gradient(#e7efe2 0 70%,#d3c3a3 70%); border-radius:10px }
   .car-card h3 { font-size:14px; line-height:1.2 }
   .car-card p { font-size:11px; color:var(--muted) }
   .car-card .car-actions { margin-top:auto; display:flex; gap:6px }
@@ -553,22 +553,39 @@
 
   // Terenówki: wspólna geometria nadwozia (koła zawsze w x=239 i x=398) + charakterystyczne detale.
   const CARS = [
-    {id:"jimny", name:"Suzuki Jimny", color:"żółty", price:0, paint:"#f2c230", shade:"#c9951a", roof:"#232c2b", glass:"#bfe3e6",
-     g:{xr:206,xf:437,b:196,belt:146,hf:151,ws:343,wt:336,roof:97,rt:209}, pillars:[268], doors:[272], flare:"square", spare:true, rack:true, extra:"jimny"},
-    {id:"xj", name:"Jeep Cherokee XJ", color:"czerwony", price:120, paint:"#c8352e", shade:"#93231f", roof:"#c8352e", glass:"#b9d9e2",
-     g:{xr:188,xf:454,b:191,belt:151,hf:157,ws:358,wt:322,roof:104,rt:199}, pillars:[262,300], doors:[260,304], flare:"flat", rails:true, extra:"xj"},
-    {id:"defender", name:"Land Rover Defender", color:"zielony", price:220, paint:"#3f6e4b", shade:"#2b5136", roof:"#f1f0e6", glass:"#c2dfe0",
-     g:{xr:192,xf:446,b:195,belt:150,hf:153,ws:350,wt:341,roof:88,rt:193}, pillars:[244,292], doors:[290], flare:"square", spare:true, rack:true, snorkel:true, extra:"defender"},
-    {id:"rubicon", name:"Jeep Wrangler Rubicon", color:"niebieski", price:350, paint:"#2f72cf", shade:"#1f4f99", roof:"#1d2526", glass:"#bad9ea", hardtop:true,
-     g:{xr:200,xf:446,b:192,belt:146,hf:148,ws:352,wt:347,roof:90,rt:205}, pillars:[262,300], doors:[262,302], flare:"trapez", spare:true, extra:"rubicon"},
-    {id:"bronco", name:"Ford Bronco", color:"pomarańczowy", price:500, paint:"#ec7a2a", shade:"#b8541a", roof:"#f4f2ea", glass:"#bfdde6",
-     g:{xr:198,xf:448,b:192,belt:148,hf:150,ws:352,wt:338,roof:92,rt:206}, pillars:[258,298], doors:[258,300], flare:"trapez", spare:true, extra:"bronco"},
-    {id:"fj40", name:"Toyota Land Cruiser FJ40", color:"turkusowy", price:700, paint:"#48a9a6", shade:"#2f7c79", roof:"#f6f4ea", glass:"#c9e6e6",
-     g:{xr:207,xf:436,b:190,belt:150,hf:150,ws:346,wt:344,roof:97,rt:208}, pillars:[280], doors:[284], flare:"none", spare:true, extra:"fj40"},
-    {id:"gclass", name:"Mercedes klasa G", color:"czarny", price:1000, paint:"#20262a", shade:"#0f1214", roof:"#20262a", glass:"#9fb9c4",
-     g:{xr:194,xf:449,b:194,belt:148,hf:151,ws:353,wt:346,roof:86,rt:196}, pillars:[262,302], doors:[262,304], flare:"square", spare:true, rack:true, extra:"gclass"}
+    {id:"jimny", name:"Suzuki Jimny", color:"żółty", price:0, paint:"#f2c230", shade:"#c9951a", roof:"#232c2b", glass:"#bfe3e6", rim:"steel", rimColor:"#3a4442",
+     g:{xr:206,xf:437,b:196,belt:146,hf:151,ws:343,wt:336,roof:97,rt:209}, pillars:[270], doors:[270], pillarColor:"#232c2b", flare:"square", spare:true, spareW:22, rack:true, extra:"jimny"},
+    {id:"xj", name:"Jeep Cherokee XJ", color:"czerwony", price:120, paint:"#c8352e", shade:"#93231f", roof:"#c8352e", glass:"#b9d9e2", rim:"lace", rimColor:"#d9dedf",
+     g:{xr:188,xf:454,b:191,belt:151,hf:157,ws:364,wt:332,roof:104,rt:199}, pillars:[293,238], doors:[293,238], flare:"flat", rails:true, extra:"xj"},
+    {id:"defender", name:"Land Rover Defender", color:"zielony", price:220, paint:"#3f6e4b", shade:"#2b5136", roof:"#f1f0e6", glass:"#c2dfe0", rim:"steel", rimColor:"#eeeee6",
+     g:{xr:192,xf:446,b:195,belt:150,hf:153,ws:350,wt:341,roof:88,rt:193}, pillars:[300,250], doors:[300,250], hinges:true, flare:"square", spare:true, spareW:20, rack:true, snorkel:true, extra:"defender"},
+    {id:"rubicon", name:"Jeep Wrangler Rubicon", color:"niebieski", price:350, paint:"#2f72cf", shade:"#1f4f99", roof:"#1d2526", glass:"#bad9ea", rim:"spoke5", rimColor:"#2b3333",
+     g:{xr:200,xf:446,b:192,belt:142,hf:144,ws:336,wt:331,roof:90,rt:205}, pillars:[292,242], doors:[292,242], hinges:true, quarter:242, flare:"trapez", spare:true, spareW:26, extra:"rubicon"},
+    {id:"bronco", name:"Ford Bronco", color:"pomarańczowy", price:500, paint:"#ec7a2a", shade:"#b8541a", roof:"#1d2526", glass:"#bfdde6", hardtop:true, rim:"beadlock", rimColor:"#2b3333",
+     g:{xr:198,xf:448,b:192,belt:148,hf:150,ws:352,wt:336,roof:92,rt:206}, pillars:[293,242], doors:[293,242], flare:"trapez", spare:true, spareW:26, extra:"bronco"},
+    {id:"fj40", name:"Toyota Land Cruiser FJ40", color:"turkusowy", price:700, paint:"#48a9a6", shade:"#2f7c79", roof:"#f6f4ea", glass:"#c9e6e6", rim:"steel", rimColor:"#f2f1ea",
+     g:{xr:207,xf:436,b:190,belt:150,hf:150,ws:346,wt:344,roof:97,rt:208}, pillars:[281], doors:[281], hinges:true, flare:"none", spare:true, spareW:20, extra:"fj40"},
+    {id:"gclass", name:"Mercedes klasa G", color:"czarny", price:1000, paint:"#20262a", shade:"#0f1214", roof:"#20262a", glass:"#9fb9c4", rim:"spoke5", rimColor:"#cfd6d8",
+     g:{xr:194,xf:449,b:194,belt:148,hf:151,ws:353,wt:346,roof:86,rt:196}, pillars:[300,250], doors:[300,250], flare:"square", spare:true, spareW:26, spareCover:"#c3cbce", rack:true, extra:"gclass"}
   ];
   const lerp = (a,b,t) => a+(b-a)*t;
+  const pt = (x,y,r,a) => `${(x+r*Math.cos(a)).toFixed(1)} ${(y+r*Math.sin(a)).toFixed(1)}`;
+  // Felgi: stalowe z otworami, „koronkowe” XJ, 5 ramion (Rubicon, G) i beadlock (Bronco).
+  function rimSvg(x, c) {
+    const y = 211, ink = "#121a19", col = c.rimColor, rad = Math.PI/180;
+    let s = `<circle cx="${x}" cy="${y}" r="17" fill="${col}" stroke="${ink}" stroke-width="3"/>`;
+    if (c.rim === "steel") {
+      s += `<circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="1.5"/>`;
+      for (let a = 0; a < 360; a += 60) s += `<circle cx="${pt(x,y,9.5,a*rad).split(" ")[0]}" cy="${pt(x,y,9.5,a*rad).split(" ")[1]}" r="2.6" fill="${ink}" opacity=".55"/>`;
+    } else if (c.rim === "lace") {
+      for (let a = 0; a < 360; a += 30) s += `<path d="M${pt(x,y,6,a*rad)}L${pt(x,y,14.5,(a+14)*rad)}" stroke="${ink}" stroke-opacity=".45" stroke-width="1.6"/>`;
+    } else {
+      const n = c.rim === "beadlock" ? 6 : 5;
+      for (let i = 0; i < n; i++) { const a = (i*360/n-90)*rad; s += `<path d="M${pt(x,y,5,a-.25)}L${pt(x,y,14.5,a-.16)}L${pt(x,y,14.5,a+.16)}L${pt(x,y,5,a+.25)}Z" fill="${c.rim==="beadlock"?"#46514f":"#8d9799"}" opacity=".9"/>`; }
+      if (c.rim === "beadlock") { s += `<circle cx="${x}" cy="${y}" r="15.5" fill="none" stroke="#525d5b" stroke-width="3"/>`; for (let a = 0; a < 360; a += 30) s += `<circle cx="${pt(x,y,15.5,a*rad).split(" ")[0]}" cy="${pt(x,y,15.5,a*rad).split(" ")[1]}" r="1" fill="#c9d0cf"/>`; }
+    }
+    return s+`<circle cx="${x}" cy="${y}" r="4.5" fill="${c.paint}" stroke="${ink}" stroke-width="1.5"/>`;
+  }
   function carSvg(c) {
     const g = c.g, b = g.b, ink = "#1c2827";
     const arch = x => `L${x-37} ${b}A37 37 0 0 1 ${x+37} ${b}`;
@@ -577,43 +594,61 @@
     const house = `M${g.ws} ${g.belt}L${g.wt} ${g.roof}L${g.rt+4} ${g.roof}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}L${g.xr} ${g.belt}Z`;
     const gt = g.roof+9, gb = g.belt-5;
     const glass = `M${wsAt(gb)-8} ${gb}L${wsAt(gt)-6} ${gt}L${g.xr+9} ${gt}L${g.xr+9} ${gb}Z`;
-    const wheel = x => `<circle cx="${x}" cy="211" r="31" fill="#1b2524"/><g class="tire"><circle cx="${x}" cy="211" r="27" fill="none" stroke="#33413f" stroke-width="6" stroke-dasharray="6 5"/><circle cx="${x}" cy="211" r="17" fill="${c.id==="gclass"?"#cfd6d8":c.id==="fj40"?"#f2f1ea":"#46514f"}" stroke="#121a19" stroke-width="3"/>${[0,72,144,216,288].map(a => `<circle cx="${(x+10*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(211+10*Math.sin(a*Math.PI/180)).toFixed(1)}" r="2.6" fill="#121a19" opacity=".55"/>`).join("")}<circle cx="${x}" cy="211" r="5" fill="${c.paint}" stroke="#121a19" stroke-width="1.5"/></g>`;
+    const wheel = x => `<circle cx="${x}" cy="211" r="31" fill="#1b2524"/><g class="tire"><circle cx="${x}" cy="211" r="27" fill="none" stroke="#33413f" stroke-width="6" stroke-dasharray="6 5"/>${rimSvg(x,c)}</g>`;
     const flare = x => ({
       square:`<path d="M${x-42} ${b+1}L${x-38} ${b-33}L${x+38} ${b-33}L${x+42} ${b+1}" fill="none" stroke="${ink}" stroke-width="9" stroke-linejoin="round"/>`,
       trapez:`<path d="M${x-45} ${b+2}L${x-30} ${b-37}L${x+30} ${b-37}L${x+45} ${b+2}" fill="none" stroke="${ink}" stroke-width="10" stroke-linejoin="round"/>`,
       flat:`<path d="M${x-39} ${b}V${b-28}H${x+39}V${b}" fill="none" stroke="${ink}" stroke-width="6" stroke-linejoin="round"/>`,
       none:""
     })[c.flare];
+    const text = (x,y,str,size,fill,extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="900" fill="${fill}" font-family="system-ui,sans-serif" ${extra}>${str}</text>`;
     let out = `<path d="M${g.xr+12} ${b-2}H${g.xf-10}l-6 16H${g.xr+18}Z" fill="#1b2524"/>`;
     out += [239,398].map(x => `<path d="M${x-37} ${b}A37 37 0 0 1 ${x+37} ${b}Z" fill="#2a3635"/>`).join("")+wheel(239)+wheel(398);
-    if (c.spare) out += `<rect x="${g.xr-17}" y="${g.belt-10}" width="17" height="58" rx="7" fill="${ink}"/><rect x="${g.xr-14}" y="${g.belt-4}" width="9" height="46" rx="4" fill="${c.id==="gclass"?"#aab4b7":c.id==="bronco"?"#f4f2ea":"#3b4746"}"/>`;
+    if (c.spare) {
+      const w = c.spareW, sx = g.xr-w+3, sy = g.belt-14, sh = 66;
+      out += `<rect x="${sx}" y="${sy}" width="${w}" height="${sh}" rx="${w/2.4}" fill="#1b2524"/><path d="M${sx+3} ${sy+8}v${sh-16}" stroke="#3a4645" stroke-width="2" stroke-dasharray="4 4"/>`;
+      if (c.spareCover) out += `<rect x="${sx+4}" y="${sy+4}" width="${w-6}" height="${sh-8}" rx="${w/3}" fill="${c.spareCover}" stroke="${ink}" stroke-width="1.5"/><path d="M${sx+8} ${sy+10}v${sh-20}" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>`;
+    }
     out += `<path d="${body}" fill="${c.paint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
-    out += `<path d="M${g.xr+2} ${g.belt+16}H${g.xf-2}" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>`;
+    out += `<path d="M${g.xr+2} ${g.belt+16}H${g.xf-2}" stroke="#fff" stroke-opacity=".18" stroke-width="5"/>`;
     out += `<path d="M${g.xr+3} ${b-2}H202M276 ${b-2}H361M435 ${b-2}H${g.xf-3}" stroke="${c.shade}" stroke-width="10"/>`;
     out += c.hardtop ? `<path d="${house}" fill="${c.roof}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>` : `<path d="M${g.wt+1} ${g.roof}L${g.rt+4} ${g.roof}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}V${g.roof+10}H${wsAt(g.roof+10)}Z" fill="${c.roof}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
     out += `<path d="${glass}" fill="${c.glass}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
     out += `<path d="M${wsAt(gb)-20} ${gb-2}L${wsAt(gt)-14} ${gt+2}h-9L${wsAt(gb)-30} ${gb-2}Z" fill="#fff" opacity=".45"/>`;
-    for (const x of c.pillars) out += `<rect x="${x-4}" y="${gt-1}" width="8" height="${gb-gt+2}" fill="${c.hardtop?c.roof:c.paint}" stroke="${ink}" stroke-width="2"/>`;
-    for (const x of c.doors) out += `<path d="M${x} ${g.belt}V${b-4}" stroke="${ink}" stroke-opacity=".55" stroke-width="2"/><rect x="${x+9}" y="${g.belt+7}" width="13" height="4" rx="2" fill="${ink}" opacity=".7"/>`;
+    // Tylna ćwiartka hardtopu (Rubicon): czarna rama wokół szyby, drzwi zostają w kolorze nadwozia.
+    if (c.quarter) out += `<path d="M${g.xr} ${g.roof+6}V${g.belt}H${c.quarter+4}V${g.roof}H${g.rt+4}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+6}ZM${g.xr+9} ${gt+2}V${gb}H${c.quarter-6}V${gt+2}Z" fill="${c.roof}" fill-rule="evenodd" stroke="${ink}" stroke-width="2"/>`;
+    for (const x of c.pillars) out += `<rect x="${x-4}" y="${gt-1}" width="8" height="${gb-gt+2}" fill="${c.hardtop ? c.roof : x === c.quarter ? c.roof : c.pillarColor || c.paint}" stroke="${ink}" stroke-width="2"/>`;
+    // Linie drzwi: przednia krawędź tuż za szybą czołową, potem tylne krawędzie z klamkami.
+    out += `<path d="M${g.ws-3} ${g.belt+1}V${b-6}" stroke="${ink}" stroke-opacity=".55" stroke-width="2"/>`;
+    for (const x of c.doors) out += `<path d="M${x} ${g.belt}V${b-4}" stroke="${ink}" stroke-opacity=".55" stroke-width="2"/><rect x="${x+8}" y="${g.belt+7}" width="14" height="4.5" rx="2" fill="${ink}" opacity=".75"/>`;
+    if (c.hinges) for (const x of [g.ws-3,...c.doors.slice(0,-1)]) out += `<rect x="${x-3}" y="${g.belt+5}" width="7" height="7" rx="1.5" fill="${ink}"/><rect x="${x-3}" y="${b-26}" width="7" height="7" rx="1.5" fill="${ink}"/>`;
     out += `<path d="M${g.ws} ${g.belt}L${g.wt} ${g.roof}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
     out += flare(239)+flare(398);
     out += `<rect x="${g.xf-3}" y="${b-17}" width="16" height="15" rx="3" fill="${c.id==="fj40"?"#d9dedd":ink}"/><rect x="${g.xr-10}" y="${b-16}" width="14" height="13" rx="3" fill="${c.id==="fj40"?"#d9dedd":ink}"/>`;
     out += `<rect x="${g.xr-1}" y="${g.belt+4}" width="6" height="14" rx="2" fill="#e04a3a" stroke="${ink}" stroke-width="1.5"/>`;
     if (c.rack) out += `<path d="M${g.rt+12} ${g.roof-2}V${g.roof-11}H${wsAt(g.roof)-10}V${g.roof-2}M${g.rt+40} ${g.roof-11}V${g.roof-2}M${g.rt+80} ${g.roof-11}V${g.roof-2}" fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
-    if (c.rails) out += `<path d="M${g.rt+12} ${g.roof-1}V${g.roof-7}H${wsAt(g.roof)-14}V${g.roof-1}" fill="none" stroke="#2a3534" stroke-width="3.5"/>`;
+    if (c.rails) out += `<path d="M${g.rt+12} ${g.roof-1}V${g.roof-7}H${wsAt(g.roof)-14}V${g.roof-1}M${g.rt+50} ${g.roof-7}v6M${g.rt+95} ${g.roof-7}v6" fill="none" stroke="#2a3534" stroke-width="3.5"/>`;
     if (c.snorkel) out += `<path d="M${g.ws+14} ${g.belt+20}V${g.belt+2}L${g.wt+10} ${g.roof+4}V${g.roof-14}h9" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const amber = (x,y,w = 8,h = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="#f39b2b" stroke="${ink}" stroke-width="1"/>`;
     const extras = {
-      jimny:`<rect x="${g.xf-4}" y="${g.hf+2}" width="9" height="${b-g.hf-20}" rx="2" fill="${ink}"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M370 ${g.hf+10}h40" stroke="${ink}" stroke-width="2" opacity=".5"/><path d="M${g.xf-30} ${g.hf+20}h14m-14 6h14m-14 6h14" stroke="${ink}" stroke-width="2" opacity=".6"/>`,
-      xj:`<path d="M${g.xr} ${b-8}H202M276 ${b-8}H361M435 ${b-8}H${g.xf}" stroke="#262c2c" stroke-width="13"/><rect x="${g.xf-6}" y="${g.hf+3}" width="10" height="11" rx="1" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><rect x="${g.xf-6}" y="${g.hf+16}" width="10" height="5" fill="#f2a63b" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws-4} ${g.belt+3}H${g.xf-10}" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`,
-      defender:`<path d="M${g.xf-2} ${g.hf+3}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+14}" r="6" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><rect x="${g.rt+20}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><rect x="${g.rt+54}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws+6} ${g.belt+2}h44l3 8h-47Z" fill="#a8b0ac" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws+10} ${g.belt+6}h3m6 0h3m6 0h3m6 0h3" stroke="${ink}" stroke-width="2"/><path d="M${g.xr+10} ${b+3}h${g.xf-g.xr-24}" stroke="#2c3433" stroke-width="5" opacity=".9"/>`,
-      rubicon:`<path d="M${g.xf-5} ${g.hf+2}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M372 ${g.belt+5}h22m-22 5h22m-22 5h22" stroke="${ink}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><text x="${g.ws+25}" y="${g.belt+32}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="1">RUBICON</text>${c.doors.map(x => `<rect x="${x-3}" y="${g.belt+5}" width="7" height="6" fill="${ink}"/><rect x="${x-3}" y="${b-24}" width="7" height="6" fill="${ink}"/>`).join("")}<rect x="${g.xf+6}" y="${b-23}" width="12" height="9" rx="2" fill="#a9b3b1" stroke="${ink}" stroke-width="2"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>`,
-      bronco:`<path d="M${g.wt-2} ${g.roof+1}H${g.rt+4}Q${g.xr} ${g.roof} ${g.xr} ${g.roof+8}V${g.roof+12}H${wsAt(g.roof+12)}Z" fill="${c.roof}" stroke="${ink}" stroke-width="2.5"/><path d="M${g.xf-18} ${g.hf-3}l6 -7h10l2 7" fill="${c.paint}" stroke="${ink}" stroke-width="2"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-4} ${g.hf+3}v${b-g.hf-22}" stroke="${ink}" stroke-width="5"/><text x="${g.ws+28}" y="${g.belt+33}" text-anchor="middle" font-size="10" font-weight="900" fill="${ink}" font-family="system-ui,sans-serif" letter-spacing="1.5">BRONCO</text><path d="M${g.xr+9} ${g.roof+9}L${g.xr+40} ${g.roof+9}L${g.xr+9} ${g.belt-5}" fill="${c.paint}" stroke="${ink}" stroke-width="2"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>`,
-      fj40:`<path d="M${g.xf+6} ${b}Q${g.xf+6} ${b-44} 398 ${b-46}Q362 ${b-44} 356 ${b-8}" fill="${c.paint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M200 ${b}Q202 ${b-40} 239 ${b-42}Q276 ${b-40} 278 ${b}" fill="none" stroke="${ink}" stroke-width="3"/><circle cx="${g.xf+1}" cy="${b-34}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-8} ${g.hf+2}v12" stroke="#d9dedd" stroke-width="5"/><path d="M${g.ws-2} ${g.belt+2}H${g.xr+6}" stroke="#f6f4ea" stroke-width="4"/>`,
-      gclass:`<rect x="${g.xf-17}" y="${g.hf-9}" width="12" height="7" rx="3" fill="#f39b2b" stroke="#0b0d0e" stroke-width="1.5"/><circle cx="${g.xf+2}" cy="${g.hf+14}" r="7" fill="#eef6ff" stroke="#c7cfd2" stroke-width="2.5"/><path d="M${g.xf-3} ${g.hf+24}v${b-g.hf-42}" stroke="#c7cfd2" stroke-width="3"/><path d="M${g.xr+6} ${g.belt+22}H${g.xf-6}" stroke="#454d51" stroke-width="7" stroke-linecap="round"/><path d="M${g.xr+6} ${g.belt+22}H${g.xf-6}" stroke="#7d878b" stroke-width="1.5"/>${c.doors.map(x => `<circle cx="${x+15}" cy="${g.belt+9}" r="2.5" fill="#c7cfd2"/>`).join("")}<path d="M${g.xr+4} ${g.belt+6}v8m0 14v8" stroke="#c7cfd2" stroke-width="3"/><circle cx="${g.xr-8}" cy="${g.belt+19}" r="5" fill="none" stroke="#e7ecee" stroke-width="2"/>`
+      // Jimny: okrągły reflektor w czarnej ramie, kierunkowskaz na błotniku, czarny próg.
+      jimny:`<rect x="${g.xf-4}" y="${g.hf+2}" width="9" height="${b-g.hf-20}" rx="2" fill="${ink}"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/>${amber(g.ws+12,g.belt+12)}<path d="M${g.ws+6} ${g.belt+4}H${g.xf-8}" stroke="${ink}" stroke-width="1.5" opacity=".45"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="7"/>`,
+      // XJ: czarne listwy dolne, chromowana listwa boczna, CHEROKEE nisko na drzwiach, „4x4” z tyłu.
+      xj:`<path d="M${g.xr} ${b-8}H202M276 ${b-8}H361M435 ${b-8}H${g.xf}" stroke="#262c2c" stroke-width="13"/><path d="M${g.xr+4} ${g.belt+12}H${g.xf-6}" stroke="#d9dedf" stroke-width="2"/><rect x="${g.xf-6}" y="${g.hf+3}" width="10" height="11" rx="1" fill="#fff6c8" stroke="${ink}" stroke-width="2"/>${amber(g.xf-7,g.hf+16,10,5)}${amber(g.xf-14,b-17,9,6)}<rect x="${g.xr-1}" y="${g.belt-4}" width="7" height="26" rx="2" fill="#e04a3a" stroke="${ink}" stroke-width="1.5"/>${text(g.ws-36,b-15,"CHEROKEE",7.5,"#e9eceb",'letter-spacing="1"')}${text(g.xr+26,g.belt+8,"4x4",7,"#e9eceb")}`,
+      // Defender: jasny pas, okna alpine w dachu, wlot na błotniku, blacha ryflowana, próg.
+      defender:`<path d="M${g.xf-2} ${g.hf+3}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+14}" r="6" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xr+3} ${g.belt+3}H${g.ws-6}" stroke="#d6d9cf" stroke-width="3"/><rect x="${g.rt+20}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><rect x="${g.rt+54}" y="${g.roof+2}" width="22" height="6" rx="2" fill="${c.glass}" stroke="${ink}" stroke-width="1.5"/><path d="M${(g.xr+250)/2} ${g.roof+11}V${g.belt-5}" stroke="${ink}" stroke-width="2"/><path d="M${g.ws+6} ${g.belt+2}h44l3 8h-47Z" fill="#a8b0ac" stroke="${ink}" stroke-width="1.5"/><path d="M${g.ws+10} ${g.belt+6}h3m6 0h3m6 0h3m6 0h3" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-34} ${g.belt+16}h20v9h-20Z" fill="${ink}" opacity=".75"/><path d="M276 ${b+3}H361" stroke="#2c3433" stroke-width="5"/>`,
+      // Rubicon: napis na boku maski za reflektorem, „Jeep” i Trail Rated na błotniku, czerwone haki, progi.
+      rubicon:`<path d="M${g.xf-5} ${g.hf+2}v${b-g.hf-20}" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/>${text((g.ws+g.xf)/2+8,g.belt+10,"RUBICON",9.5,"#141b1b",'letter-spacing="1.3"')}${text(g.ws+10,g.belt+31,"Jeep",8.5,"#fff",'font-style="italic"')}<rect x="${g.ws+3}" y="${g.belt+35}" width="14" height="5" rx="1" fill="#e8ecec" stroke="${ink}" stroke-width=".8"/><rect x="${g.xf+6}" y="${b-23}" width="12" height="9" rx="2" fill="#a9b3b1" stroke="${ink}" stroke-width="2"/><path d="M${g.xf+10} ${b-14}v5" stroke="#d6312b" stroke-width="4" stroke-linecap="round"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>${amber(g.xf-46,b-31,8,4)}`,
+      // Bronco: czarna góra ze słupkami, „trail sights” na rogu maski, plakietka Badlands, lusterko przy podszybiu.
+      bronco:`<path d="M${g.xf-18} ${g.hf-3}l6 -7h10l2 7" fill="${c.paint}" stroke="${ink}" stroke-width="2"/><path d="M${g.ws+6} ${g.belt-1}Q${(g.ws+g.xf)/2} ${g.belt-6} ${g.xf-22} ${g.hf-2}" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".5"/><circle cx="${g.xf+2}" cy="${g.hf+15}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-4} ${g.hf+3}v${b-g.hf-22}" stroke="${ink}" stroke-width="5"/><path d="M${g.ws+12} ${g.belt+26}h11l-5.5 9Z" fill="#f4c21b" stroke="${ink}" stroke-width="1.2"/><path d="M276 ${b-3}H361" stroke="${ink}" stroke-width="8"/>${amber(g.xf-12,g.hf+5,6,8)}`,
+      // FJ40: osobne błotniki, żaluzje przy podszybiu i na masce, czarne nadkole tylne, światło boczne z tyłu.
+      fj40:`<path d="M${g.xf+6} ${b}Q${g.xf+6} ${b-44} 398 ${b-46}Q362 ${b-44} 356 ${b-8}" fill="${c.paint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M${g.xf+4} ${b-2}Q${g.xf+4} ${b-41} 398 ${b-43}Q364 ${b-41} 359 ${b-8}" fill="none" stroke="${ink}" stroke-width="4" opacity=".85"/><path d="M200 ${b}Q202 ${b-40} 239 ${b-42}Q276 ${b-40} 278 ${b}" fill="none" stroke="${ink}" stroke-width="7"/><circle cx="${g.xf+1}" cy="${b-34}" r="7" fill="#fff6c8" stroke="${ink}" stroke-width="2"/><path d="M${g.xf-8} ${g.hf+2}v12" stroke="#d9dedd" stroke-width="5"/><path d="M${g.ws-2} ${g.belt+2}H${g.xr+6}" stroke="#f6f4ea" stroke-width="3"/>${[0,1,2,3,4].map(i => `<path d="M${g.ws+5+i*3.2} ${g.belt+8}v13" stroke="${ink}" stroke-width="1.6"/>`).join("")}${[0,1,2,3].map(i => `<path d="M${g.ws+30+i*4} ${g.hf-1}l2 -3" stroke="${ink}" stroke-width="1.6"/>`).join("")}<rect x="${c.doors[0]+9}" y="${g.belt+7}" width="14" height="4.5" rx="2" fill="#e3e8e8" stroke="${ink}" stroke-width="1"/>${amber(g.xr+6,g.belt+26,9,5)}`,
+      // Klasa G: kierunkowskazy na błotnikach, wlot na błotniku, listwa z klamkami, stopnie.
+      gclass:`<rect x="${g.xf-17}" y="${g.hf-9}" width="12" height="7" rx="3" fill="#f39b2b" stroke="#0b0d0e" stroke-width="1.5"/><circle cx="${g.xf+2}" cy="${g.hf+14}" r="7" fill="#eef6ff" stroke="#c7cfd2" stroke-width="2.5"/><path d="M${g.xf-3} ${g.hf+24}v${b-g.hf-42}" stroke="#c7cfd2" stroke-width="3"/><rect x="${g.xf-44}" y="${g.belt+5}" width="20" height="7" rx="2" fill="#0b0d0e" stroke="#59636a" stroke-width="1"/><path d="M${g.xr+6} ${g.belt+13}H${g.xf-6}" stroke="#454d51" stroke-width="4" stroke-linecap="round"/><path d="M${g.xr+6} ${g.belt+12}H${g.xf-6}" stroke="#9aa4a8" stroke-width="1"/>${[g.ws-3,...c.doors].map(x => `<rect x="${x-24}" y="${g.belt+10}" width="12" height="5" rx="2" fill="#c7cfd2"/>`).join("")}<path d="M278 ${b+3}H359" stroke="#0b0d0e" stroke-width="7" stroke-linecap="round"/><path d="M280 ${b}H357" stroke="#7d878b" stroke-width="1.5"/>${amber(g.xf-8,b-15,7,4)}`
     };
     return out+extras[c.extra];
   }
-  function carThumb(c) { return `<svg viewBox="170 58 300 165" aria-hidden="true"><ellipse cx="318" cy="238" rx="128" ry="10" fill="#1d2b2a22"/>${carSvg(c)}</svg>`; }
+  function carThumb(c) { return `<svg viewBox="160 50 320 200" aria-hidden="true"><ellipse cx="318" cy="242" rx="130" ry="8" fill="#1d2b2a22"/>${carSvg(c)}</svg>`; }
   const $ = id => document.getElementById(id);
   const random = list => list[Math.floor(Math.random() * list.length)];
   const copy = obj => JSON.parse(JSON.stringify(obj));
